@@ -27,6 +27,7 @@ class Settings:
     provider: str = "mock"  # mock | gemini | ollama
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
+    gemini_fallbacks: tuple[str, ...] = ("gemini-3.6-flash", "gemini-3.5-flash-lite")  # tried in order when busy
     ollama_host: str = "http://localhost:11434"
     ollama_model: str = "mistral"
     # Storage
@@ -64,6 +65,8 @@ class Settings:
             provider=env.get("LLM_PROVIDER", "gemini" if key else "mock").lower(),
             gemini_api_key=key,
             gemini_model=env.get("GEMINI_MODEL", cls.gemini_model),
+            gemini_fallbacks=tuple(m.strip() for m in env["GEMINI_FALLBACKS"].split(",") if m.strip())
+            if "GEMINI_FALLBACKS" in env else cls.gemini_fallbacks,
             ollama_host=env.get("OLLAMA_HOST", cls.ollama_host),
             ollama_model=env.get("OLLAMA_MODEL", cls.ollama_model),
             db_path=Path(env.get("DB_PATH", ROOT / "data" / "radar.db")),

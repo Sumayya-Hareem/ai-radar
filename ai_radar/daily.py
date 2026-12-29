@@ -36,4 +36,6 @@ def run_daily(settings: Settings, store: Store, llm: BaseLLM, *, fixture: str | 
         results[slot] = run_pipeline(settings, store, llm, slot=slot, day=day, fixture=fixture,
                                      no_ingest=no_ingest or not first, no_triage=not first,
                                      read_articles=not fixture and not no_ingest)
+        if results[slot].get("busy"):
+            break  # the other slots would only wait for the same model
     return {"day": day, "expired": expired, "already": sorted(filled), "results": results}

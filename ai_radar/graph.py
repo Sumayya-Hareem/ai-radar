@@ -42,6 +42,7 @@ class State(TypedDict, total=False):
     attempt: int
     feedback: list
     files: list
+    busy: bool  # the model was unreachable, as opposed to a quiet news day
     post_id: Optional[int]
     message: str
 
@@ -81,6 +82,10 @@ def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
                     continue
             log.info("selected %s for %s: %s", plan.kind, state["slot"], plan.lead.item.title)
             return {"plan": plan, "attempt": 0, "feedback": []}
+        stats = state.get("triage_stats") or {}
+        if stats.get("failed") and not stats.get("classified"):
+            return {"plan": None, "busy": True, "message": "The AI model did not answer, so no new stories could be judged. "
+                                                           "Nothing is lost. Run this again in an hour or so."}
         return {"plan": None, "message": "No fresh story was strong enough, so this one is skipped."}
 
     def n_select(state: State) -> dict:
@@ -98,7 +103,11 @@ def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
         attempt = state.get("attempt", 0) + 1
         try:
             post = draft.draft_post(llm, state["plan"], settings, state.get("feedback") or None)
-        except (DraftError, LLMError) as exc:  # end the run cleanly; nothing half-written is saved
+        except (DraftError, LLMError) as exc:
+            if state.get("post"):  # a fix was refused: keep the first draft, with its flags showing
+                log.warning("revision failed, keeping the flagged draft: %s", exc)
+                return {"attempt": settings.max_revisions + 1}
+            # End the run cleanly; nothing half-written is saved.
             log.warning("drafting failed: %s", exc)
             return {"post": None, "attempt": attempt, "message": f"Drafting failed: {exc}"}
         return {"post": post, "attempt": attempt}

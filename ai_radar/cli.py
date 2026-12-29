@@ -72,7 +72,7 @@ def cmd_daily(args) -> int:
         if r.get("post_id"):
             print(f"[{slot}] #{r['post_id']} {post.kind}: {post.headline}  ({len(r.get('flags') or [])} flags)")
         else:
-            failed = failed or bool(r.get("plan"))
+            failed = failed or bool(r.get("plan") or r.get("busy"))
             print(f"[{slot}] {r.get('message')}")
     if settings.demo_warning() and not args.fixture:
         print(f"\n*** {settings.demo_warning()} ***\n")
@@ -119,7 +119,7 @@ def cmd_cloud(args) -> int:
         print(f"[{slot}] {r.get('message')}")
         for name, err in (r.get("feed_errors") or {}).items():
             print(f"  feed failed: {name}: {err}")
-    return 1 if any(r.get("plan") and not r.get("post_id") for r in out["results"].values()) else 0
+    return 1 if any(r.get("busy") or r.get("plan") and not r.get("post_id") for r in out["results"].values()) else 0
 
 
 def cmd_posts(args) -> int:

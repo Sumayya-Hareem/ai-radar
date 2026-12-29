@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from . import heuristics
 from .config import Settings
 from .db import Store
-from .llm import BaseLLM, LLMError
+from .llm import BaseLLM, LLMError, ModelBusy
 from .models import Item, Triage
 
 log = logging.getLogger("ai_radar.triage")
@@ -51,7 +51,11 @@ def run_triage(store: Store, llm: BaseLLM, settings: Settings) -> dict[str, int]
             store.save_triage(Triage(item_id=item.id, is_ai=False, one_liner="no AI vocabulary"))
             stats["prefiltered"] += 1
 
+    busy = False
     for batch in _chunks(to_llm, settings.triage_batch):
+        if busy:  # every model is down, so do not wait through the same retries for each batch
+            stats["failed"] += len(batch)
+            continue
         payload = {"items": [
             {"id": i.id, "source": i.source, "title": i.title, "summary": i.summary[:600], "points": i.points}
             for i in batch]}
@@ -60,6 +64,7 @@ def run_triage(store: Store, llm: BaseLLM, settings: Settings) -> dict[str, int]
         except LLMError as exc:
             log.warning("triage batch failed: %s", exc)
             stats["failed"] += len(batch)
+            busy = isinstance(exc, ModelBusy)
             continue
         results = data.get("results", []) if isinstance(data, dict) else data
         valid_ids, by_id = {i.id for i in batch}, {}

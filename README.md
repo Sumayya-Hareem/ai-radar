@@ -61,7 +61,7 @@ python -m ai_radar -v run
 
 Providers (`LLM_PROVIDER` in `.env`, or `--provider`): `mock` (offline), `gemini` (REST, free tier friendly),
 `ollama` (fully local, e.g. `ollama pull mistral`). Default Gemini model is `gemini-3.8-flash`; change it with
-`GEMINI_MODEL` if Google retires it. The client sends no sampling parameters because current Gemini models reject them.
+`GEMINI_MODEL` if Google retires it. When it is overloaded, the app moves on to the models in `GEMINI_FALLBACKS`. The client sends no sampling parameters because current Gemini models reject them.
 
 ### The daily run
 

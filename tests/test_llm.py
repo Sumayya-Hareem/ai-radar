@@ -4,7 +4,7 @@ import pytest
 
 from ai_radar import llm
 from ai_radar.config import Settings
-from ai_radar.llm import BaseLLM, GeminiLLM, LLMError, extract_json, make_llm
+from ai_radar.llm import BaseLLM, GeminiLLM, LLMError, MockLLM, extract_json, make_llm
 
 
 @pytest.mark.parametrize("text,expected", [
@@ -100,3 +100,66 @@ def test_gemini_requires_a_key():
 def test_make_llm_rejects_unknown_provider():
     with pytest.raises(LLMError):
         make_llm(Settings(provider="skynet"))
+
+
+def _models(monkeypatch, answer):
+    """Route each call through `answer(model)` and record which models were asked."""
+    asked = []
+
+    def post(url, **k):
+        asked.append(url.split("/models/")[1].split(":")[0])
+        r = answer(asked[-1])
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    monkeypatch.setattr(llm.requests, "post", post)
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    return asked
+
+
+@pytest.mark.parametrize("trouble", [llm.requests.ReadTimeout("slow"), llm.requests.ConnectionError("cut"), _R(503), _R(429)])
+def test_gemini_moves_to_the_next_model_and_stays_there(monkeypatch, trouble):
+    asked = _models(monkeypatch, lambda m: trouble if m == "main" else _ok('{"ok": 1}'))
+    g = GeminiLLM("k", "main", fallbacks=("spare",))
+    assert g.complete_json("t", "s", "{}") == {"ok": 1} and asked == ["main"] * 3 + ["spare"]
+    g.complete_json("t", "s", "{}")
+    assert asked[4:] == ["spare"]
+
+
+def test_a_retired_model_is_skipped_without_retries(monkeypatch):
+    asked = _models(monkeypatch, lambda m: _R(404) if m == "main" else _ok('{"ok": 1}'))
+    GeminiLLM("k", "main", fallbacks=("spare",)).complete_json("t", "s", "{}")
+    assert asked == ["main", "spare"]
+
+
+def test_a_bad_key_is_reported_at_once(monkeypatch):
+    asked = _models(monkeypatch, lambda m: _R(403))
+    with pytest.raises(LLMError, match="403"):
+        GeminiLLM("k", "main", fallbacks=("spare",)).complete_json("t", "s", "{}")
+    assert asked == ["main"]
+
+
+def test_all_models_down_ends_the_daily_run_calmly_and_loses_nothing(monkeypatch, store, settings):
+    from ai_radar.daily import run_daily
+    from conftest import FIXTURE
+    asked = _models(monkeypatch, lambda m: llm.requests.ReadTimeout("slow"))
+    settings.triage_batch = 2
+    out = run_daily(settings, store, GeminiLLM("k", "a", fallbacks=("b",)), fixture=str(FIXTURE), day="d1")
+    assert list(out["results"]) == ["top"] and "did not answer" in out["results"]["top"]["message"]
+    assert len(asked) == 6  # one round of tries, not one per batch
+    assert run_daily(settings, store, MockLLM(), no_ingest=True, day="d1")["results"]["top"]["post_id"]
+
+
+def test_a_failed_revision_keeps_the_flagged_draft(store, settings):
+    from ai_radar.graph import run_pipeline
+    from conftest import FIXTURE, ScriptedLLM
+
+    class BusyOnRevision(ScriptedLLM):
+        def complete_json(self, task, system, user, retries=1):
+            if task == "draft" and self.draft_payloads:
+                raise llm.ModelBusy("busy")
+            return super().complete_json(task, system, user, retries)
+
+    r = run_pipeline(settings, store, BusyOnRevision(), fixture=str(FIXTURE), mode="launch")
+    assert r["post_id"] and store.get_post(r["post_id"])["status"] == "flagged"

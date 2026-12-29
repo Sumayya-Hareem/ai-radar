@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import random
 import re
 import time
 from typing import Any
@@ -21,6 +22,10 @@ log = logging.getLogger("ai_radar.llm")
 
 class LLMError(RuntimeError):
     pass
+
+
+class ModelBusy(LLMError):
+    """The model is overloaded, out of free quota or unreachable. Trying again later should work."""
 
 
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.I)
@@ -84,34 +89,61 @@ class GeminiLLM(BaseLLM):
 
     name = "gemini"
 
-    def __init__(self, api_key: str, model: str, timeout: float = 120, max_retries: int = 4):
+    def __init__(self, api_key: str, model: str, timeout: float = 90, max_retries: int = 2,
+                 fallbacks: tuple[str, ...] = ()):
         if not api_key:
             raise LLMError("GEMINI_API_KEY is not set")
-        self.api_key, self.model = api_key, model
-        self.timeout, self.max_retries = timeout, max_retries
+        self.api_key, self.timeout, self.max_retries = api_key, timeout, max_retries
+        self.models = [model, *(m for m in fallbacks if m != model)]
+
+    @property
+    def model(self) -> str:
+        """The model in use. It moves down the list when one stays busy, and stays there for the run."""
+        return self.models[0]
 
     def _complete(self, system: str, user: str) -> str:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": user}]}],
             "generationConfig": {"responseMimeType": "application/json"},
         }
+        while True:
+            try:
+                return self._ask(self.model, body)
+            except ModelBusy as exc:
+                if len(self.models) == 1:
+                    raise
+                log.warning("%s; switching to %s", exc, self.models[1])
+                self.models.pop(0)
+
+    def _ask(self, model: str, body: dict) -> str:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         headers = {"x-goog-api-key": self.api_key, "Content-Type": "application/json"}
+        why, asked_wait = "", ""
         for attempt in range(self.max_retries + 1):
-            resp = requests.post(url, headers=headers, json=body, timeout=self.timeout)
-            if resp.status_code in (429, 500, 502, 503, 504) and attempt < self.max_retries:
+            if attempt:
                 try:
-                    wait = float(resp.headers.get("Retry-After", ""))
+                    wait = min(float(asked_wait), 60)
                 except ValueError:
-                    wait = min(2 ** (attempt + 1) * 2, 30)
-                log.warning("gemini HTTP %s, retrying in %.0fs", resp.status_code, wait)
+                    wait = min(2 ** attempt * 2, 30) + random.random()
+                log.warning("%s: %s, retrying in %.0fs", model, why, wait)
                 time.sleep(wait)
+            asked_wait = ""
+            try:
+                resp = requests.post(url, headers=headers, json=body, timeout=self.timeout)
+            except requests.RequestException as exc:  # a timeout or dropped connection is as temporary as a 503
+                why = "no answer in time" if isinstance(exc, requests.Timeout) else "connection failed"
                 continue
-            if resp.status_code != 200:
+            if resp.status_code == 200:
+                return self._text(resp.json())
+            if resp.status_code == 404:  # Google has retired this model
+                raise ModelBusy(f"{model} is not available")
+            if resp.status_code not in (408, 429, 500, 502, 503, 504):
                 raise LLMError(f"Gemini HTTP {resp.status_code}: {resp.text[:300]}")
-            return self._text(resp.json())
-        raise LLMError("Gemini: retries exhausted")
+            why = {429: "free limit reached", 503: "Google says it is overloaded"}.get(
+                resp.status_code, f"HTTP {resp.status_code}")
+            asked_wait = resp.headers.get("Retry-After", "")
+        raise ModelBusy(f"{model}: {why}")
 
     @staticmethod
     def _text(data: dict) -> str:
@@ -166,7 +198,7 @@ class MockLLM(BaseLLM):
 
 def make_llm(settings: Settings) -> BaseLLM:
     if settings.provider == "gemini":
-        return GeminiLLM(settings.gemini_api_key, settings.gemini_model)
+        return GeminiLLM(settings.gemini_api_key, settings.gemini_model, fallbacks=settings.gemini_fallbacks)
     if settings.provider == "ollama":
         return OllamaLLM(settings.ollama_host, settings.ollama_model)
     if settings.provider == "mock":
