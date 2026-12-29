@@ -7,6 +7,7 @@ GitHub does the work. Your phone is only for approving.
 2. **You reply to the issue:** `approve`, `reject`, `caption: your new text`, or
    `rewrite: what to change`, such as `rewrite: say this affected only some accounts`. Only an exact answer from the
    repository owner counts. Anything else changes nothing.
+   If Google's AI is too busy for a rewrite, it is tried again every hour by itself.
 3. **The post goes up.** Approved posts are spaced at least 4 hours apart. `approve now` skips the wait.
 4. **No answer?** The post is dropped as old news after two days. Nothing is posted without your approval.
 

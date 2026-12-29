@@ -103,8 +103,8 @@ class GitHubReview:
                 return sorted(found, key=lambda c: c.comment_id)
             page += 1
 
-    def reply(self, number: int, text: str) -> None:
-        self._call("POST", f"issues/{number}/comments", json={"body": text})
+    def reply(self, number: int, text: str) -> int:
+        return self._call("POST", f"issues/{number}/comments", json={"body": text})["id"]
 
     def close(self, number: int, text: str) -> None:
         self.reply(number, text)

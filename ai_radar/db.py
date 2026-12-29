@@ -29,7 +29,8 @@ STATUSES = ("draft", "flagged", "approved", "rejected", "expired",
 # Added after the first version, so an older database gets them when it is opened.
 ADDED = {"slot": "TEXT DEFAULT ''", "day": "TEXT DEFAULT ''", "issue": "INTEGER DEFAULT 0",
          "seen_comment": "INTEGER DEFAULT 0", "urgent": "INTEGER DEFAULT 0", "container": "TEXT DEFAULT ''",
-         "media_id": "TEXT DEFAULT ''", "published_at": "TEXT DEFAULT ''"}
+         "media_id": "TEXT DEFAULT ''", "published_at": "TEXT DEFAULT ''",
+         "rewrite_note": "TEXT DEFAULT ''", "rewrite_tries": "INTEGER DEFAULT 0", "shown_comment": "INTEGER DEFAULT 0"}
 
 
 class Store:

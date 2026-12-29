@@ -26,6 +26,7 @@ from .util import from_iso, to_iso, utcnow
 
 log = logging.getLogger("ai_radar.cloud")
 
+REWRITE_TRIES = 8
 KEEP_SLIDES_DAYS = 14
 
 
@@ -89,11 +90,13 @@ class Cloud:
     def handle_answers(self) -> None:
         """Reads every open post, not just the one that triggered this run, so no answer can be missed."""
         self._settle_interrupted()
+        tried = {p["id"]: p["rewrite_tries"] for p in self.store.list_posts()}
         for rec in reversed(self.store.list_posts()):
             if rec["issue"] and rec["status"] in ("draft", "flagged", "queued", "failed"):
                 for cmd in self.review.commands(rec["issue"], rec["seen_comment"]):
                     self._apply(self.store.get_post(rec["id"]), cmd)
                     self.store.set_fields(rec["id"], seen_comment=cmd.comment_id)
+        self._retry_rewrites(tried)
         self.save()
         self.publish_due()
 
@@ -110,7 +113,16 @@ class Cloud:
             self.store.update_post(pid, post)
             self.review.reply(issue, f"Caption changed. It is now exactly:\n\n~~~text\n{cmd.text.replace('~~~', '')}\n~~~")
         elif cmd.kind == "rewrite":
-            self._rewrite(rec, cmd.text)
+            # A second request while one is waiting adds to it rather than replacing it.
+            note = "\n".join(x for x in (rec["rewrite_note"], cmd.text) if x)
+            self.store.set_fields(pid, rewrite_note=note, rewrite_tries=0)
+            self._rewrite(self.store.get_post(pid))
+        elif cmd.kind in ("approve", "now") and rec["rewrite_note"]:
+            self.review.reply(issue, "Not approved yet, because the rewrite you asked for is still waiting. "
+                                     "I will show it here first. Reply `reject` to drop the post instead.")
+        elif cmd.kind in ("approve", "now") and cmd.comment_id < rec["shown_comment"]:
+            self.review.reply(issue, "You sent that approval before the new version was here, so I have not used it. "
+                                     "Please look at the new slides and reply `approve` again.")
         elif cmd.kind in ("approve", "now"):
             if self.instagram is None:
                 self.store.set_status(pid, "approved")
@@ -128,14 +140,23 @@ class Cloud:
         else:
             self.review.reply(issue, "I did not understand that, so nothing has changed. " + HELP)
 
-    def _rewrite(self, rec: dict, note: str) -> None:
-        """Write the slides again from the same sources, following the owner's note."""
-        pid, issue, old = rec["id"], rec["issue"], rec["post"]
+    def _retry_rewrites(self, before: dict[int, int]) -> None:
+        """Try again the rewrites an earlier run could not finish."""
+        for rec in reversed(self.store.list_posts()):
+            if (rec["issue"] and rec["rewrite_note"] and rec["status"] in ("draft", "flagged", "failed")
+                    and rec["rewrite_tries"] == before.get(rec["id"])):
+                if not self._rewrite(rec):
+                    return  # the model is still busy; asking for the next post would only use up the free limit
+
+    def _rewrite(self, rec: dict) -> bool:
+        """Write the slides again from the same sources, following the owner's waiting note."""
+        pid, issue, old, note = rec["id"], rec["issue"], rec["post"], rec["rewrite_note"]
         if rec["status"] == "queued":
             self.store.set_status(pid, "draft")  # the approval was for the earlier wording
         if self.llm is None:
+            self.store.set_fields(pid, rewrite_note="")
             self.review.reply(issue, "I cannot rewrite it because the GEMINI_API_KEY secret is missing.")
-            return
+            return False
         ids = {rec["lead_item_id"], *old.all_source_ids()}
         stories = {i.id: Story(i, t) for i, t in self.store.triaged_pairs(3650) if i.id in ids}
         lead = stories.pop(rec["lead_item_id"])
@@ -146,9 +167,17 @@ class Cloud:
         except (LLMError, draft.DraftError, draft.NotComparable) as exc:
             log.warning("rewrite of post %s failed: %s", pid, exc)
             self.review.reopen(issue)
-            self.review.reply(issue, "I could not rewrite it just now, so it has not changed and is not approved. "
-                                     "Google's AI may be busy. Please send the same reply again in a while.")
-            return
+            tries = rec["rewrite_tries"] + 1
+            self.store.set_fields(pid, rewrite_tries=tries)
+            if tries >= REWRITE_TRIES:
+                self.store.set_fields(pid, rewrite_note="")
+                self.review.reply(issue, "I could not rewrite it after several tries, so it has not changed and is not "
+                                         "approved. Send the reply again to start over, or `reject` to drop the post.")
+            elif tries == 1:
+                self.review.reply(issue, "I could not rewrite it just now, so it has not changed and is not approved. "
+                                         "Google's AI may be busy. I will try again every hour, so you do not need to "
+                                         "send it again.")
+            return False
         flags = [f.to_dict() for f in verify.verify_post(post, [s.item for s in plan.stories()])]
         post.theme = old.theme
         # A new folder gives the slides new addresses, so no phone shows the old pictures from memory.
@@ -159,8 +188,10 @@ class Cloud:
         self.store.replace_post(pid, post, flags, str(folder))
         self.save()
         self.review.update(issue, *self._page(self.store.get_post(pid)))
-        self.review.reply(issue, "Rewritten. The new slides and caption are at the top of this page. "
-                                 "Reply `approve` if you are happy with them.")
+        shown = self.review.reply(issue, "Rewritten. The new slides and caption are at the top of this page. "
+                                         "Reply `approve` if you are happy with them.")
+        self.store.set_fields(pid, rewrite_note="", rewrite_tries=0, shown_comment=shown)
+        return True
 
     def _wait_hours(self) -> float:
         times = [p["published_at"] for p in self.store.list_posts("published") if p["published_at"]]

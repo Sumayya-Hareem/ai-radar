@@ -27,7 +27,7 @@ class RealLLM(MockLLM):
 
 class FakeReview:
     def __init__(self):
-        self.pages, self.said, self.closed, self.answers = {}, [], set(), {}
+        self.pages, self.said, self.closed, self.answers, self.last_id = {}, [], set(), {}, 100
 
     def announce(self, rec, image_urls, sources, caption):
         n = len(self.pages) + 1
@@ -43,7 +43,8 @@ class FakeReview:
 
     def answer(self, number, text):
         cmd = parse_command(text)
-        cmd.comment_id = 100 + sum(map(len, self.answers.values()))
+        self.last_id += 1
+        cmd.comment_id = self.last_id
         self.answers.setdefault(number, []).append(cmd)
 
     def commands(self, number, after):
@@ -51,6 +52,8 @@ class FakeReview:
 
     def reply(self, number, text):
         self.said.append((number, text))
+        self.last_id += 1
+        return self.last_id
 
     def close(self, number, text):
         self.reply(number, text)
@@ -363,3 +366,48 @@ def test_a_failed_rewrite_changes_nothing_and_cancels_the_approval(cloud):
     cloud.handle_answers()
     assert cloud.review.pages[1]["urls"] == before and cloud.instagram.live == []
     assert "could not rewrite" in cloud.review.said[-1][1]
+
+
+class BusyFirst(Rewriter):
+    def __init__(self, failures):
+        super().__init__()
+        self.failures, self.calls = failures, 0
+
+    def complete_json(self, *a, **k):
+        self.calls += 1
+        if self.calls <= self.failures:
+            raise ModelBusy("busy")
+        return super().complete_json(*a, **k)
+
+
+def test_a_rewrite_that_met_a_busy_model_is_tried_again_by_itself(cloud):
+    cloud.llm, before = BusyFirst(2), cloud.review.pages[1]["urls"]
+    cloud.review.answer(1, "rewrite: shorter")
+    cloud.handle_answers()
+    assert cloud.llm.calls == 1  # once per run
+    cloud.review.answer(1, "approve")  # must not post the wording they asked to change
+    cloud.handle_answers()
+    assert cloud.instagram.live == [] and cloud.review.pages[1]["urls"] == before
+    cloud.handle_answers()
+    assert cloud.review.pages[1]["urls"] != before and "shorter" in cloud.llm.asked["feedback"][0]
+    cloud.handle_answers()
+    assert cloud.llm.calls == 3 and cloud.instagram.live == []
+    cloud.review.answer(1, "approve")
+    cloud.handle_answers()
+    assert cloud.instagram.live[0][0] == cloud.review.pages[1]["urls"]
+
+
+def test_a_rewrite_gives_up_in_the_end(cloud):
+    cloud.llm = BusyFirst(99)
+    cloud.review.answer(1, "rewrite: shorter")
+    for _ in range(12):
+        cloud.handle_answers()
+    assert cloud.llm.calls == cloud_mod.REWRITE_TRIES and len(cloud.review.said) == 2
+
+
+def test_an_approval_sent_before_the_new_version_was_shown_is_not_used(cloud):
+    cloud.llm = Rewriter()
+    cloud.review.answer(1, "rewrite: shorter")
+    cloud.review.answer(1, "approve")
+    cloud.handle_answers()
+    assert cloud.instagram.live == [] and "before the new version" in cloud.review.said[-1][1]
