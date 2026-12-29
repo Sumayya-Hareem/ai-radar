@@ -1,0 +1,3 @@
+Acme Labs releases Beacon 4, an AI model that plans multi-step tasks. Acme Labs today released Beacon 4, a language model built to plan and finish multi-step tasks. Sources are listed on the final slide. What do you make of this one?
+
+#ai #machinelearning #foundationmodel

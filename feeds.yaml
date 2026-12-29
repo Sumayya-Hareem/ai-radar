@@ -1,0 +1,32 @@
+# Sources the pipeline reads. Edit freely.
+# Run `python -m ai_radar feeds-check` to see which ones respond from your network.
+# A feed that fails is logged and skipped; it never stops the run.
+
+feeds:
+  # Company news, straight from the source
+  - {name: OpenAI News,        type: rss, url: "https://openai.com/news/rss.xml"}
+  - {name: Google DeepMind,    type: rss, url: "https://deepmind.google/blog/rss.xml"}
+  - {name: Google AI Blog,     type: rss, url: "https://blog.google/innovation-and-ai/technology/ai/rss/"}
+  - {name: Google Research,    type: rss, url: "https://research.google/blog/rss/"}
+  - {name: NVIDIA Blog,        type: rss, url: "https://blogs.nvidia.com/feed/"}
+  - {name: Hugging Face Blog,  type: rss, url: "https://huggingface.co/blog/feed.xml"}
+  - {name: Mistral AI News,    type: rss, url: "https://mistral.ai/news/rss"}
+  # Anthropic and Meta AI publish no feed of their own. These are community-made copies
+  # (github.com/Olshansk/rss-feeds) that link to the official pages.
+  - {name: Anthropic News,     type: rss, url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml"}
+  - {name: Meta AI Blog,       type: rss, url: "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_meta_ai.xml"}
+  # Tech news sites
+  - {name: TechCrunch AI,      type: rss, url: "https://techcrunch.com/category/artificial-intelligence/feed/"}
+  - {name: Ars Technica AI,    type: rss, url: "https://arstechnica.com/ai/feed/"}
+  - {name: The Decoder,        type: rss, url: "https://the-decoder.com/feed/"}
+  # Quantum. (The Verge, MIT Technology Review, The Quantum Insider and Phys.org refuse automated readers,
+  # so they are left out.)
+  - {name: Quantum Computing Report, type: rss, url: "https://quantumcomputingreport.com/feed/"}
+  - {name: ScienceDaily Quantum, type: rss, url: "https://www.sciencedaily.com/rss/matter_energy/quantum_computing.xml"}
+  - {name: MIT News Quantum,   type: rss, url: "https://news.mit.edu/topic/mitquantum-computing-rss.xml"}
+  - {name: Microsoft Quantum,  type: rss, url: "https://azure.microsoft.com/en-us/blog/quantum/feed/"}
+  # type: hn uses the free Hacker News Algolia API (no key needed).
+  - {name: "HN: LLM",          type: hn,  query: "LLM",    min_points: 80}
+  - {name: "HN: Claude",       type: hn,  query: "Claude", min_points: 80}
+  - {name: "HN: AI agent",     type: hn,  query: "AI agent", min_points: 80}
+  - {name: "HN: Quantum",      type: hn,  query: "quantum computer", min_points: 50}

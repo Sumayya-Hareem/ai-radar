@@ -1,0 +1,42 @@
+name: Make today's posts
+
+on:
+  schedule:
+    # The second run fills anything the first one missed. GitHub sometimes delays or drops a scheduled run.
+    - cron: "43 7 * * *"
+      timezone: "Asia/Karachi"
+    - cron: "43 10 * * *"
+      timezone: "Asia/Karachi"
+  workflow_dispatch: # the "Run workflow" button
+
+permissions:
+  contents: write # saves slides and history on the `state` branch
+  issues: write # opens one review page per post
+
+concurrency: # shared with answers.yml, so two runs never change the saved state at once
+  group: ai-radar-state
+  cancel-in-progress: false
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-run.txt
+      - run: pip install -q -r requirements-run.txt
+      - run: python -m ai_radar cloud make
+        env:
+          TZ: Asia/Karachi
+          GITHUB_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          POSTS_PER_DAY: ${{ vars.POSTS_PER_DAY }}
+          BRAND_NAME: ${{ vars.BRAND_NAME }}
+          BRAND_HANDLE: ${{ vars.BRAND_HANDLE }}

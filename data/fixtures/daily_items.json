@@ -1,0 +1,14 @@
+[
+  {"source": "Demo Wire", "title": "Acme Labs releases Beacon 4, an AI model that plans multi-step tasks", "url": "https://example.com/news/beacon-4", "age_hours": 5, "points": 240,
+   "summary": "Acme Labs today released Beacon 4, a language model built to plan and finish multi-step tasks. The company says it completes 71% of the office tasks in its own test, up from 58% for Beacon 3. It costs $15 per month and is available in 40 countries. Acme Labs says it still makes mistakes when a task takes more than a few hours."},
+  {"source": "Demo Tech Daily", "title": "Beacon 4 from Acme Labs plans multi-step tasks for office workers", "url": "https://example.org/beacon-4-hands-on", "age_hours": 3, "points": 90,
+   "summary": "Acme Labs released Beacon 4, an AI model for office tasks. It costs $15 per month."},
+  {"source": "Demo Quantum Notes", "title": "Fabrikam launches a 120-qubit quantum computer for chemistry research", "url": "https://example.com/news/fabrikam-120", "age_hours": 14, "points": 60,
+   "summary": "Fabrikam launched a quantum computer with 120 qubits, aimed at chemistry research. The company says error correction kept one calculation stable for 9 minutes. Three universities will test it first. Fabrikam gave no date for general use."},
+  {"source": "Demo Wire", "title": "Northwind AI launches Pilot, a coding agent for small teams", "url": "https://example.com/news/pilot-small-teams", "age_hours": 20, "points": 95,
+   "summary": "Northwind AI launched Pilot, an AI coding tool that writes and tests small changes. It is free for teams of up to 5 people and costs $12 per person after that."},
+  {"source": "Demo Dev Daily", "title": "Contoso Dev updates TabSense, its AI coding assistant", "url": "https://example.com/news/tabsense-files", "age_hours": 30, "points": 140,
+   "summary": "Contoso Dev updated TabSense, an AI coding assistant that suggests the next line as you type. It now edits several files at once and costs $9 per month."},
+  {"source": "Demo Wire", "title": "City council approves new bike lanes downtown", "url": "https://example.com/news/bike-lanes-2", "age_hours": 8, "points": 3,
+   "summary": "The council voted 7 to 2 for new bike lanes."}
+]

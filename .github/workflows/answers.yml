@@ -1,0 +1,41 @@
+name: Read answers and post
+
+on:
+  issue_comment:
+    types: [created]
+  schedule: # sends approved posts that were waiting for their turn
+    - cron: "17 8-23 * * *"
+      timezone: "Asia/Karachi"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: ai-radar-state
+  cancel-in-progress: false
+
+jobs:
+  answers:
+    # Anyone can comment on a public repository. Only the owner's comments start this, and the code checks again.
+    if: github.event_name != 'issue_comment' || (github.event.comment.user.login == github.repository_owner && !github.event.issue.pull_request)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-run.txt
+      - run: pip install -q -r requirements-run.txt
+      - run: python -m ai_radar cloud answers
+        env:
+          TZ: Asia/Karachi
+          GITHUB_TOKEN: ${{ github.token }}
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          INSTAGRAM_USERNAME: ${{ vars.INSTAGRAM_USERNAME }}
+          POST_GAP_HOURS: ${{ vars.POST_GAP_HOURS }}

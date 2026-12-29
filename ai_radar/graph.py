@@ -1,0 +1,160 @@
+"""LangGraph orchestration.
+
+    ingest -> triage -> select -+-> draft -> verify -+-> render -> save -> END
+                                |    |  ^          |
+                                |    |  +- revise -+   (retry with the flags as feedback)
+                                |    +-> END  (drafting failed twice)
+                                +-> END  (nothing eligible)
+"""
+
+import logging
+from pathlib import Path
+from typing import Any, Optional, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+from . import article, compare, draft, ingest, render, triage, verify
+from .compare import Plan
+from .config import Settings
+from .db import Store
+from .draft import DraftError
+from .llm import BaseLLM, LLMError
+from .models import Post
+from .util import utcnow
+
+log = logging.getLogger("ai_radar.graph")
+
+
+class State(TypedDict, total=False):
+    mode: str  # auto | launch | comparison
+    fixture: Optional[str]  # path to offline demo data instead of live feeds
+    no_ingest: bool
+    no_triage: bool
+    read_articles: bool  # fetch the full text of the chosen stories before drafting
+    slot: str  # daily run only: "top" or "rotating-N"
+    day: str
+    new_items: int
+    feed_errors: dict
+    triage_stats: dict
+    plan: Optional[Plan]
+    post: Optional[Post]
+    flags: list
+    attempt: int
+    feedback: list
+    files: list
+    post_id: Optional[int]
+    message: str
+
+
+def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
+    def n_ingest(state: State) -> dict:
+        if state.get("no_ingest"):
+            return {"new_items": 0, "feed_errors": {}}
+        if state.get("fixture"):
+            items, errors = ingest.load_fixture(state["fixture"]), {}
+        else:
+            items, errors = ingest.ingest_all(ingest.load_feeds(settings.feeds_path))
+        return {"new_items": store.upsert_items(items), "feed_errors": errors}
+
+    def n_triage(state: State) -> dict:
+        if state.get("no_triage"):
+            return {"triage_stats": {}}
+        return {"triage_stats": triage.run_triage(store, llm, settings)}
+
+    def _select_daily(state: State) -> dict:
+        pairs = store.triaged_pairs(settings.compare_window_days)
+        covered = store.recent_leads(settings.compare_window_days)
+        thin: set[str] = set()  # stories we only have a headline for: never write a post from those
+        for _ in range(8):
+            plan = compare.plan_slot(state["slot"], pairs, covered, settings, store.last_used_kinds(),
+                                     store.day_kinds(state["day"]), skip=thin)
+            if plan is None:
+                break
+            if state.get("read_articles"):
+                for s in plan.stories():
+                    s.item = article.enrich(s.item)
+                    store.update_summary(s.item)
+                headline_only = {s.item.id for s in plan.stories() if len(s.item.summary) < article.MIN_EVIDENCE}
+                if headline_only:
+                    log.info("skipping %d story(ies) with no readable article", len(headline_only))
+                    thin |= headline_only
+                    continue
+            log.info("selected %s for %s: %s", plan.kind, state["slot"], plan.lead.item.title)
+            return {"plan": plan, "attempt": 0, "feedback": []}
+        return {"plan": None, "message": "No fresh story was strong enough, so this one is skipped."}
+
+    def n_select(state: State) -> dict:
+        if state.get("slot"):
+            return _select_daily(state)
+        plan = compare.plan_post(store.triaged_pairs(settings.compare_window_days), store.used_lead_ids(),
+                                 settings, state.get("mode", "auto"), store.last_post_kind())
+        if plan is None:
+            return {"plan": None, "message": "No eligible story: nothing new scored high enough "
+                                            f"(min score {settings.min_score}) for mode '{state.get('mode', 'auto')}'."}
+        log.info("selected %s: %s (%d peers)", plan.kind, plan.lead.item.title, len(plan.peers))
+        return {"plan": plan, "attempt": 0, "feedback": []}
+
+    def n_draft(state: State) -> dict:
+        attempt = state.get("attempt", 0) + 1
+        try:
+            post = draft.draft_post(llm, state["plan"], settings, state.get("feedback") or None)
+        except (DraftError, LLMError) as exc:  # end the run cleanly; nothing half-written is saved
+            log.warning("drafting failed: %s", exc)
+            return {"post": None, "attempt": attempt, "message": f"Drafting failed: {exc}"}
+        return {"post": post, "attempt": attempt}
+
+    def n_verify(state: State) -> dict:
+        evidence = [s.item for s in state["plan"].stories()]
+        flags = verify.verify_post(state["post"], evidence)
+        log.info("verify attempt %d: %d flag(s)", state["attempt"], len(flags))
+        return {"flags": [f.to_dict() for f in flags]}
+
+    def n_render(state: State) -> dict:
+        plan, post = state["plan"], state["post"]
+        items = {s.item.id: s.item for s in plan.stories()}
+        post.theme = render.next_theme(store.recent_themes())
+        stamp = utcnow().strftime("%Y%m%d-%H%M%S")
+        out_dir = settings.out_dir / "-".join(x for x in (stamp, state.get("slot"), plan.kind) if x)
+        files = render.render_post(post, items, out_dir, brand=settings.brand_name,
+                                   handle=settings.brand_handle, date_str=utcnow().strftime("%d %b %Y"))
+        return {"files": [str(f) for f in files], "post": post}
+
+    def n_save(state: State) -> dict:
+        out_dir = str(Path(state["files"][0]).parent) if state.get("files") else ""
+        post_id = store.save_post(state["post"], state.get("flags", []), out_dir, state["plan"].lead.item.id,
+                                  slot=state.get("slot", ""), day=state.get("day", ""))
+        return {"post_id": post_id, "message": f"Saved post #{post_id} with {len(state['files'])} slides."}
+
+    def after_select(state: State) -> str:
+        return "draft" if state.get("plan") else "end"
+
+    def after_draft(state: State) -> str:
+        return "verify" if state.get("post") else "end"
+
+    def after_verify(state: State) -> str:
+        revisable = [f for f in state.get("flags", []) if f["revisable"]]
+        if revisable and state.get("attempt", 0) <= settings.max_revisions:
+            return "revise"
+        return "render"
+
+    def n_revise(state: State) -> dict:
+        return {"feedback": [f["message"] for f in state["flags"] if f["revisable"]]}
+
+    g = StateGraph(State)
+    for name, fn in [("ingest", n_ingest), ("triage", n_triage), ("select", n_select), ("draft", n_draft),
+                     ("verify", n_verify), ("revise", n_revise), ("render", n_render), ("save", n_save)]:
+        g.add_node(name, fn)
+    g.add_edge(START, "ingest")
+    g.add_edge("ingest", "triage")
+    g.add_edge("triage", "select")
+    g.add_conditional_edges("select", after_select, {"draft": "draft", "end": END})
+    g.add_conditional_edges("draft", after_draft, {"verify": "verify", "end": END})
+    g.add_conditional_edges("verify", after_verify, {"revise": "revise", "render": "render"})
+    g.add_edge("revise", "draft")
+    g.add_edge("render", "save")
+    g.add_edge("save", END)
+    return g.compile()
+
+
+def run_pipeline(settings: Settings, store: Store, llm: BaseLLM, **state) -> State:
+    return build_graph(settings, store, llm).invoke(state)

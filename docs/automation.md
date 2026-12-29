@@ -1,0 +1,36 @@
+# Running without a laptop
+
+GitHub does the work. Your phone is only for approving.
+
+1. **07:43 every morning (Pakistan time)** GitHub makes the day's posts and opens one issue per post, with the slides,
+   caption and source links. It is assigned to you, so GitHub notifies you by app or email.
+2. **You reply to the issue:** `approve`, `reject`, or `caption: your new text`. Only an exact answer from the
+   repository owner counts. Anything else changes nothing.
+3. **The post goes up.** Approved posts are spaced at least 4 hours apart. `approve now` skips the wait.
+4. **No answer?** The post is dropped as old news after two days. Nothing is posted without your approval.
+
+## Set it up
+
+In the repository, open **Settings > Secrets and variables > Actions**.
+
+| Kind | Name | Value |
+|---|---|---|
+| Secret | `GEMINI_API_KEY` | your Gemini key |
+| Secret | `INSTAGRAM_TOKEN` | the token from Meta. Leave it out until you have one: approved posts then stay on their page for you to post by hand |
+| Variable, optional | `BRAND_HANDLE` | such as `@yourpage`, shown on the last slide |
+| Variable, optional | `POSTS_PER_DAY` | 1 to 5 (default 2) |
+| Variable, optional | `POST_GAP_HOURS` | hours between posts (default 4) |
+| Variable, optional | `INSTAGRAM_USERNAME` | only if the token covers several accounts |
+
+Then open the **Actions** tab, choose **Make today's posts** and press **Run workflow** for a first run.
+After adding the Instagram token, run **Check Instagram connection**. It shows which account is connected and posts nothing.
+
+## Good to know
+
+- **The repository has to be public.** Instagram downloads the slides from a public address, and GitHub only gives public
+  repositories one. Drafts are therefore visible to anyone who looks. Secrets stay hidden either way.
+- The `state` branch holds the slides and the list of stories already used. Do not delete it.
+- GitHub pauses schedules in a public repository after 60 days without activity. If the posts stop, open the Actions
+  tab and enable the workflow again.
+- If Instagram's token expires, the issue says so. Make a new token and update the secret.
+- Run **Make today's posts** again after rejecting a post to get a replacement.

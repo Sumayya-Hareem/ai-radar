@@ -1,0 +1,75 @@
+{
+  "kind": "comparison",
+  "headline": "Coding Assistant: what's new across 2 tools",
+  "slides": [
+    {
+      "title": "Coding Assistant: 2 tools compared",
+      "bullets": [
+        "What each vendor announced most recently"
+      ],
+      "table": null,
+      "sources": [
+        "fe91c0a16f52d78d",
+        "a149b7f4ed42b851"
+      ]
+    },
+    {
+      "title": "Pilot",
+      "bullets": [
+        "Northwind AI launched Pilot, an AI coding tool that writes and tests small changes.",
+        "It is free for teams of up to 5 people and costs $12 per person after that."
+      ],
+      "table": null,
+      "sources": [
+        "fe91c0a16f52d78d"
+      ]
+    },
+    {
+      "title": "TabSense",
+      "bullets": [
+        "Contoso Dev updated TabSense, an AI coding assistant that suggests the next line as you type.",
+        "It now edits several files at once and costs $9 per month."
+      ],
+      "table": null,
+      "sources": [
+        "a149b7f4ed42b851"
+      ]
+    },
+    {
+      "title": "Side by side",
+      "bullets": [],
+      "table": {
+        "headers": [
+          "Tool",
+          "Key fact"
+        ],
+        "rows": [
+          [
+            "Pilot",
+            "It is free for teams of up to 5 people and costs $12 per person after that."
+          ],
+          [
+            "TabSense",
+            "It now edits several files at once and costs $9 per month."
+          ]
+        ]
+      },
+      "sources": [
+        "fe91c0a16f52d78d",
+        "a149b7f4ed42b851"
+      ]
+    }
+  ],
+  "caption": "2 coding assistant tools with recent announcements, summarized from their own sources (see the final slide). Which one are you using today?",
+  "hashtags": [
+    "#ai",
+    "#machinelearning",
+    "#codingassistant"
+  ],
+  "glossary": [],
+  "source_item_ids": [
+    "fe91c0a16f52d78d",
+    "a149b7f4ed42b851"
+  ],
+  "theme": "blush"
+}

@@ -1,0 +1,54 @@
+{
+  "kind": "news",
+  "headline": "Acme Labs releases Beacon 4, an AI model that plans multi-step tasks",
+  "slides": [
+    {
+      "title": "Acme Labs releases Beacon 4, an AI model that plans multi-step tasks",
+      "bullets": [
+        "Beacon 4 · Model launch · Demo Wire"
+      ],
+      "table": null,
+      "sources": [
+        "99a0789aa020d8c8"
+      ]
+    },
+    {
+      "title": "What happened?",
+      "bullets": [
+        "Acme Labs today released Beacon 4, a language model built to plan and finish multi-step tasks.",
+        "The company says it completes 71% of the office tasks in its own test, up from 58% for Beacon 3.",
+        "It costs $15 per month and is available in 40 countries."
+      ],
+      "table": null,
+      "sources": [
+        "99a0789aa020d8c8"
+      ]
+    },
+    {
+      "title": "Good to know",
+      "bullets": [
+        "Acme Labs says it still makes mistakes when a task takes more than a few hours."
+      ],
+      "table": null,
+      "sources": [
+        "99a0789aa020d8c8"
+      ]
+    }
+  ],
+  "caption": "Acme Labs releases Beacon 4, an AI model that plans multi-step tasks. Acme Labs today released Beacon 4, a language model built to plan and finish multi-step tasks. Sources are listed on the final slide. What do you make of this one?",
+  "hashtags": [
+    "#ai",
+    "#machinelearning",
+    "#foundationmodel"
+  ],
+  "glossary": [
+    {
+      "term": "language model",
+      "meaning": "AI trained on lots of text so it can read and write."
+    }
+  ],
+  "source_item_ids": [
+    "99a0789aa020d8c8"
+  ],
+  "theme": "sand"
+}

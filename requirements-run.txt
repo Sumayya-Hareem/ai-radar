@@ -1,0 +1,6 @@
+requests>=2.31
+feedparser>=6.0
+pydantic>=2.5
+PyYAML>=6.0
+Pillow>=10.1
+langgraph>=1.0
