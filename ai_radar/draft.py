@@ -100,6 +100,8 @@ def _tidy(post: Post) -> Post:
         return 2 * sum(w.rstrip("s") in said for w in words) >= max(len(words), 1)
 
     post.glossary = [t for t in post.glossary if used(t.term)]
+    for t in post.glossary:
+        t.meaning = t.meaning[:1].upper() + t.meaning[1:]
     return post
 
 

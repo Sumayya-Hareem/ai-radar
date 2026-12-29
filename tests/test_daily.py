@@ -195,4 +195,4 @@ def test_unused_sources_and_glossary_words_are_dropped(settings):
                                  {"term": "post-quantum cryptography", "meaning": "m"}]}
 
     post = draft_post(Extra(), Plan("news", Story(*story("a", "Acme"))), settings)
-    assert post.all_source_ids() == ["a"] and [t.term for t in post.glossary] == ["Git data"]
+    assert post.all_source_ids() == ["a"] and [(t.term, t.meaning) for t in post.glossary] == [("Git data", "M")]
