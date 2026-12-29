@@ -63,3 +63,7 @@ def test_key_figure(text, figure):
 def test_every_kind_has_a_cover(kind):
     post = Post(kind=kind, headline="H", caption="c?", slides=[{"title": "A title", "bullets": ["Sub"]}] * 3)
     assert len(render.render_slides(post, {})) == 4
+
+
+def test_key_figure_prefers_the_amount_with_a_currency():
+    assert render.key_figure("Israel announced a NIS 250M ($75M) center.") == "$75M"

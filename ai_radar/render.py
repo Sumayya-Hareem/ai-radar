@@ -145,8 +145,10 @@ _AMOUNT = re.compile(r"(?<![\w.$€£-])\d[\d,]*(?:\.\d+)?\s(?:minutes|hours|day
 def key_figure(text: str) -> str:
     """The figure worth showing large, copied exactly as the sentence writes it, or "".
     Prices and percentages win over plain amounts."""
-    m = _MONEY_OR_SHARE.search(text) or _AMOUNT.search(text)
-    return m.group(0).replace(" percent", "%") if m else ""
+    found = [m.group(0) for m in _MONEY_OR_SHARE.finditer(text)] or [m.group(0) for m in _AMOUNT.finditer(text)]
+    # "NIS 250M ($75M)": a bare 250M means little, so the amount that shows its currency wins.
+    best = next((f for f in found if f[0] in "$€£"), found[0] if found else "")
+    return best.replace(" percent", "%")
 
 
 def _blend(a, b, share: float) -> tuple[int, int, int]:

@@ -189,9 +189,10 @@ def test_unrelated_news_about_two_big_models_is_not_compared(settings):
 def test_unused_sources_and_glossary_words_are_dropped(settings):
     class Extra(MockLLM):
         def complete_json(self, *a, **k):
-            return {"kind": "news", "headline": "Acme uses Git", "caption": "ok?", "source_item_ids": ["a", "unused"],
+            return {"kind": "news", "headline": "Acme uses Git for quantum work", "caption": "ok?", "source_item_ids": ["a", "unused"],
                     "slides": [{"title": "t", "bullets": ["Plain words"], "sources": ["a"]}] * 3,
-                    "glossary": [{"term": "Git data", "meaning": "m"}, {"term": "Benchmark", "meaning": "m"}]}
+                    "glossary": [{"term": "Git data", "meaning": "m"}, {"term": "Benchmark", "meaning": "m"},
+                                 {"term": "post-quantum cryptography", "meaning": "m"}]}
 
     post = draft_post(Extra(), Plan("news", Story(*story("a", "Acme"))), settings)
     assert post.all_source_ids() == ["a"] and [t.term for t in post.glossary] == ["Git data"]
