@@ -1,5 +1,9 @@
 """Phone approval through GitHub issues: one issue per post, and you answer with a comment.
 
+GitHub also emails every draft to the owner and turns a reply to that email into the owner's comment, so
+answering from Gmail needs nothing extra. The reply address in each email is private to the owner's account
+and that post, so an email that merely claims to be from the owner reaches nobody's page.
+
 To use another channel, write a class with the same methods and pass it to `cloud.Cloud`.
 """
 
@@ -11,6 +15,7 @@ from dataclasses import dataclass
 import requests
 
 LABEL = "ai-radar"
+PRACTICE = "ai-radar-practice"
 HELP = ("Reply with one of these:\n\n"
         "- `approve` to post it\n"
         "- `approve now` to skip the gap between posts\n"
@@ -30,12 +35,39 @@ class Command:
     comment_id: int = 0
 
 
+# What mail apps add around a reply. GitHub removes most of it, but does not promise to.
+_QUOTE_INTRO = re.compile(r"^On\b[^\n]*(?:\n(?![ \t]*$)[^\n]+){0,3}?\bwrote:[ \t]*$", re.M)
+_MAIL_LINES = re.compile(r"^(?:>.*|[ \t]*Message ID:.*|[ \t]*(?:Sent from|Get Outlook for) .*)$", re.M | re.I)
+_SIGNATURE = re.compile(r"^--[ \t]*$.*", re.M | re.S)
+
+
+def _own_words(body: str) -> str:
+    """The reply without quoted text or a signature. Anything written below a quote is kept, so
+    "approve", a quote, then "but fix slide 2 first" still does not read as an approval."""
+    body = body.replace("\r\n", "\n").replace("\u200b", "")
+    for junk in (_QUOTE_INTRO, _MAIL_LINES, _SIGNATURE):
+        body = junk.sub("", body)
+    return body.strip()
+
+
+def _unwrap(text: str) -> str:
+    """Mail apps break long lines at about 75 characters. Join those breaks again, and only those."""
+    lines = text.split("\n")
+    if max(map(len, lines)) > 80:
+        return text  # nothing wrapped this
+    out = lines[0]
+    for before, line in zip(lines, lines[1:]):
+        wrapped = before.strip() and line.strip() and len(before.rstrip()) + 1 + len(line.split()[0]) > 72
+        out = f"{out.rstrip()} {line.lstrip()}" if wrapped else f"{out}\n{line}"
+    return out
+
+
 def parse_command(body: str) -> Command:
     """Only an exact answer counts, so "don't approve yet" can never approve a post."""
-    body = body.strip()
+    body = _own_words(body)
     m = re.match(r"(caption|rewrite)\s*:\s*(.+)", body, re.I | re.S)
     if m:
-        return Command(m.group(1).lower(), m.group(2).strip())
+        return Command(m.group(1).lower(), _unwrap(m.group(2).strip()))
     word = re.sub(r"[\s.!`*]+", " ", body.lower()).strip()
     for kind, words in (("now", _NOW), ("approve", _APPROVE), ("reject", _REJECT)):
         if word in words:
@@ -45,7 +77,7 @@ def parse_command(body: str) -> Command:
 
 def _plain(text: str) -> str:
     """Outside text for an issue: no accidental @mentions, links or formatting."""
-    return re.sub(r"([\[\]<>`*_|])", r"\\\1", " ".join(text.split())).replace("@", "@\u200b")
+    return re.sub(r"([\[\]<>`*_|#])", r"\\\1", " ".join(text.split())).replace("@", "@\u200b")
 
 
 @dataclass
@@ -64,27 +96,26 @@ class GitHubReview:
         r.raise_for_status()
         return r.json() if r.content else {}
 
-    @staticmethod
-    def _page(rec: dict, image_urls: list[str], sources: list, caption: str) -> dict:
-        fence = "```"
-        while fence in caption:
-            fence += "`"
-        body = [HELP, ""]
+    def announce(self, rec: dict, label: str = LABEL) -> int:
+        """Open the page for a post and return its number. The draft itself follows through `show`."""
+        # The title never changes afterwards: Gmail groups by subject, and a second conversation holding an
+        # old draft would invite an approval of the wrong version.
+        title = f"{rec['day']}: {rec['headline'].replace('@', '@' + chr(0x200b))}"
+        body = "The newest draft is the last one below. To answer, comment here or reply to its email.\n\n" + HELP
+        return self._call("POST", "issues", json={"title": title, "body": body, "labels": [label],
+                                                  "assignees": [self.owner]})["number"]
+
+    def show(self, number: int, rec: dict, image_urls: list[str], sources: list, caption: str, note: str = "") -> int:
+        """Send a draft as a comment and return its id. GitHub emails comments in full, slides included,
+        but sends nothing useful when a page is opened or edited."""
+        body = [f"@{self.owner} {note or 'New draft.'} Reply `approve`, `reject`, or `rewrite: what to change`.",
+                "", f"### {_plain(rec['headline'])}", ""]
         if rec["flags"]:
             body += ["**Look at these first:**", *(f"- {_plain(f['message'])}" for f in rec["flags"]), ""]
-        body += [f"![Slide {n}]({u})" for n, u in enumerate(image_urls, 1)]
-        body += ["", "**Caption**", f"{fence}text", caption, fence, "", "**Check the facts here**",
-                 *(f"- [{_plain(i.title)}]({i.url})" for i in sources)]
-        return {"title": f"{rec['day']}: {rec['headline'].replace('@', '@' + chr(0x200b))}", "body": "\n".join(body)}
-
-    def announce(self, rec: dict, image_urls: list[str], sources: list, caption: str) -> int:
-        """Open the review page for a post and return its number. Assigning it to you sends the notification."""
-        page = self._page(rec, image_urls, sources, caption)
-        return self._call("POST", "issues", json={**page, "labels": [LABEL], "assignees": [self.owner]})["number"]
-
-    def update(self, number: int, rec: dict, image_urls: list[str], sources: list, caption: str) -> None:
-        """Show a rewritten post on its existing page, reopened in case it was closed along with the comment."""
-        self._call("PATCH", f"issues/{number}", json={**self._page(rec, image_urls, sources, caption), "state": "open"})
+        body += [f"![Slide {n}]({u})\n" for n, u in enumerate(image_urls, 1)]
+        body += ["**Caption**", "", *(f"> {_plain(line)}" for line in caption.splitlines()), "",
+                 "**Check the facts here**", *(f"- [{_plain(i.title)}]({i.url})" for i in sources)]
+        return self.reply(number, "\n".join(body))
 
     def reopen(self, number: int) -> None:
         self._call("PATCH", f"issues/{number}", json={"state": "open"})
@@ -105,6 +136,14 @@ class GitHubReview:
 
     def reply(self, number: int, text: str) -> int:
         return self._call("POST", f"issues/{number}/comments", json={"body": text})["id"]
+
+    def answer_practice(self) -> None:
+        """Say how a reply to a practice email was read. These pages belong to no post, so nothing can be posted."""
+        for page in self._call("GET", "issues", params={"labels": PRACTICE, "state": "open"}):
+            answers = self.commands(page["number"], 0)
+            if answers:
+                self.close(page["number"], f"It works. I read your reply as: {answers[-1].kind}. "
+                                           "This was only practice, so nothing was posted.")
 
     def close(self, number: int, text: str) -> None:
         self.reply(number, text)

@@ -18,7 +18,7 @@ from .compare import Plan, Story
 from .config import Settings
 from .daily import run_daily
 from .db import Store
-from .github_review import HELP
+from .github_review import HELP, PRACTICE
 from .instagram import Instagram, InstagramError, to_jpegs
 from .llm import BaseLLM, LLMError
 from .render import render_post
@@ -26,7 +26,7 @@ from .util import from_iso, to_iso, utcnow
 
 log = logging.getLogger("ai_radar.cloud")
 
-REWRITE_TRIES = 8
+REWRITE_TRIES = 12
 KEEP_SLIDES_DAYS = 14
 
 
@@ -56,14 +56,27 @@ class Cloud:
         self.save()  # the slides must be online before the review page shows them
         for rec in self._waiting():
             if not rec["issue"]:  # also catches a post whose page failed to open last time
-                number = self.review.announce(*self._page(rec))
-                self.store.set_fields(rec["id"], issue=number)
+                self.store.set_fields(rec["id"], issue=self.review.announce(rec))
+                self.save()  # so a failure below cannot open a second page for the same post
+            if not rec["shown_comment"]:
+                self._show(rec["id"])
         self.save()
         return out
 
-    def _page(self, rec: dict) -> tuple:
+    def _show(self, pid: int, note: str = "") -> None:
+        rec = self.store.get_post(pid)
         sources = list(self.store.get_items(rec["post"].all_source_ids()).values())
-        return rec, self._urls(rec), sources, self._caption(rec)
+        shown = self.review.show(rec["issue"], rec, self._urls(rec), sources, self._caption(rec), note)
+        self.store.set_fields(pid, shown_comment=shown)
+
+    def send_practice(self) -> None:
+        """Email the newest post again on a page of its own, to try out replying. No post is tied to that page."""
+        rec = next(p for p in self.store.list_posts() if p["out_dir"] and self._urls(p))
+        rec = {**rec, "headline": f"Practice: {rec['headline']}"}
+        sources = list(self.store.get_items(rec["post"].all_source_ids()).values())
+        number = self.review.announce(rec, PRACTICE)
+        self.review.show(number, rec, self._urls(rec), sources, self._caption(rec),
+                         "This is a practice email, so nothing will be posted.")
 
     def _waiting(self) -> list[dict]:
         return [p for p in reversed(self.store.list_posts()) if p["slot"] and p["status"] in ("draft", "flagged")]
@@ -175,8 +188,8 @@ class Cloud:
                                          "approved. Send the reply again to start over, or `reject` to drop the post.")
             elif tries == 1:
                 self.review.reply(issue, "I could not rewrite it just now, so it has not changed and is not approved. "
-                                         "Google's AI may be busy. I will try again every hour, so you do not need to "
-                                         "send it again.")
+                                         "Google's AI may be busy. I will keep trying by myself, so you do not need "
+                                         "to send it again.")
             return False
         flags = [f.to_dict() for f in verify.verify_post(post, [s.item for s in plan.stories()])]
         post.theme = old.theme
@@ -187,10 +200,9 @@ class Cloud:
         to_jpegs(folder)
         self.store.replace_post(pid, post, flags, str(folder))
         self.save()
-        self.review.update(issue, *self._page(self.store.get_post(pid)))
-        shown = self.review.reply(issue, "Rewritten. The new slides and caption are at the top of this page. "
-                                         "Reply `approve` if you are happy with them.")
-        self.store.set_fields(pid, rewrite_note="", rewrite_tries=0, shown_comment=shown)
+        self.review.reopen(issue)  # it may have been closed along with the comment
+        self._show(pid, "Rewritten.")
+        self.store.set_fields(pid, rewrite_note="", rewrite_tries=0)
         return True
 
     def _wait_hours(self) -> float:

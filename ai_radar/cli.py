@@ -111,6 +111,10 @@ def cmd_cloud(args) -> int:
         if settings.provider != "mock":
             cloud.llm = make_llm(settings)
         cloud.handle_answers()
+        cloud.review.answer_practice()
+        return 0
+    if args.action == "practice":
+        cloud.send_practice()
         return 0
     try:
         out = cloud.make_posts(make_llm(settings))
@@ -196,7 +200,7 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(fn=cmd_daily)
 
     p = sub.add_parser("cloud", help="used by the GitHub workflows: make posts, read answers, check Instagram")
-    p.add_argument("action", choices=["make", "answers", "check"])
+    p.add_argument("action", choices=["make", "answers", "check", "practice"])
     p.set_defaults(fn=cmd_cloud)
 
     p = sub.add_parser("posts", help="list generated posts")

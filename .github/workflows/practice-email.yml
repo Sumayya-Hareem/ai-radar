@@ -1,0 +1,31 @@
+name: Send a practice email
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: ai-radar-state
+  cancel-in-progress: false
+
+jobs:
+  practice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-run.txt
+      - run: pip install -q -r requirements-run.txt
+      - run: python -m ai_radar cloud practice # emails the newest post again. A reply to it posts nothing
+        env:
+          TZ: Asia/Karachi
+          GITHUB_TOKEN: ${{ github.token }}

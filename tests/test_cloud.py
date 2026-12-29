@@ -29,14 +29,14 @@ class FakeReview:
     def __init__(self):
         self.pages, self.said, self.closed, self.answers, self.last_id = {}, [], set(), {}, 100
 
-    def announce(self, rec, image_urls, sources, caption):
-        n = len(self.pages) + 1
-        self.pages[n] = {"rec": rec, "urls": image_urls, "caption": caption, "sources": sources}
-        return n
+    def announce(self, rec, label=""):
+        self.opened = getattr(self, "opened", 0) + 1
+        return self.opened
 
-    def update(self, number, rec, image_urls, sources, caption):
+    def show(self, number, rec, image_urls, sources, caption, note=""):
+        self.last_id += 1
         self.pages[number] = {"rec": rec, "urls": image_urls, "caption": caption, "sources": sources}
-        self.closed.discard(number)
+        return self.last_id
 
     def reopen(self, number):
         self.closed.discard(number)
@@ -104,8 +104,21 @@ def test_each_post_gets_a_page_with_jpeg_slides(cloud):
     folder = Path(page["rec"]["out_dir"])
     assert [f.name for f in sorted(folder.glob("slide_*"))] == [u.split("/")[-1] for u in page["urls"]]
     assert next(folder.glob("*.jpg")).read_bytes()[:2] == b"\xff\xd8"
-    cloud.make_posts(RealLLM(), day="d1")  # the second morning run opens no duplicates
-    assert len(cloud.review.pages) == 2
+    before = cloud.review.last_id
+    cloud.make_posts(RealLLM(), day="d1")  # the second morning run opens no duplicates and sends no second email
+    assert cloud.review.opened == 2 and cloud.review.last_id == before
+
+
+def test_a_draft_that_could_not_be_sent_is_sent_next_time_on_the_same_page(settings, store, monkeypatch):
+    real = cloud_mod.run_daily
+    monkeypatch.setattr(cloud_mod, "run_daily", lambda *a, **k: real(*a, **k, fixture=DAILY))
+    c = Cloud(settings, store, FakeReview(), lambda: None, "https://img.example/posts", FakeInstagram())
+    show, c.review.show = c.review.show, lambda *a: 1 / 0
+    with pytest.raises(ZeroDivisionError):
+        c.make_posts(RealLLM(), day="d1")
+    c.review.show = show
+    c.make_posts(RealLLM(), day="d1")
+    assert c.review.opened == 2 and set(c.review.pages) == {1, 2}
 
 
 def test_nothing_is_posted_without_an_approval(cloud):
@@ -249,15 +262,70 @@ def test_only_the_owners_comments_count(monkeypatch):
     assert GitHubReview("me/radar", "t").commands(1, after=5) == [Command("approve", "", 6), Command("reject", "", 7)]
 
 
-def test_outside_text_cannot_ping_people_or_break_the_page(cloud, monkeypatch):
-    sent = {}
+def test_the_draft_is_sent_as_a_comment_and_outside_text_cannot_ping_people(cloud, monkeypatch):
+    sent = []
     monkeypatch.setattr("ai_radar.github_review.requests.request",
-                        lambda m, u, **k: sent.update(k["json"]) or Resp({"number": 9}))
+                        lambda m, u, **k: sent.append((u, k["json"])) or Resp({"number": 9, "id": 55}))
     page = cloud.review.pages[1]
     rec, src = dict(page["rec"], headline="Hi @someone"), page["sources"][0].model_copy(update={"title": "x](http://bad) @someone"})
-    assert GitHubReview("me/radar", "t").announce(rec, ["u.jpg"], [src], "```\n@someone") == 9
-    assert "@someone" not in sent["title"] and sent["assignees"] == ["me"]
-    assert "@someone" not in sent["body"].replace("````text\n```\n@someone\n````", "") and "x](http" not in sent["body"]
+    review = GitHubReview("me/radar", "t")
+    assert review.announce(rec) == 9 and review.show(9, rec, ["https://a/u.jpg"], [src], "```\n@someone\n#ai") == 55
+    (_, opened), (url, draft) = sent
+    assert "@someone" not in opened["title"] and opened["assignees"] == ["me"]
+    assert url.endswith("issues/9/comments") and draft["body"].startswith("@me ") and "![Slide 1](https://a/u.jpg)" in draft["body"]
+    assert "@someone" not in draft["body"] and "x](http" not in draft["body"]
+
+
+QUOTE = """
+
+On Wed, Dec 30, 2026 at 7:50 AM github-actions[bot] <
+***@***.***> wrote:
+
+> *github-actions[bot]* left a comment (me/radar#1)
+> New draft. Reply `approve`, `reject`, or `rewrite: what to change`.
+>
+> --
+> Reply to this email directly or view it on GitHub
+> Message ID: ***@***.***>
+>
+"""
+
+
+@pytest.mark.parametrize("body,want", [
+    ("approve" + QUOTE, Command("approve")),
+    ("Approve\n\n-- \nSumayya\nDeveloper" + QUOTE, Command("approve")),
+    ("reject\n\nSent from my iPhone" + QUOTE, Command("reject")),
+    ("approve now" + QUOTE.replace("\n", "\r\n"), Command("now")),
+    ("rewrite: say who pays,\nand drop slide 4" + QUOTE, Command("rewrite", "say who pays,\nand drop slide 4")),
+    ("rewrite: please explain in the plain words slide what an app programming\ninterface is, simply" + QUOTE,
+     Command("rewrite", "please explain in the plain words slide what an app programming interface is, simply")),
+    # none of these is a yes
+    (QUOTE, Command("unknown")),
+    ("> approve", Command("unknown")),
+    ("not yet" + QUOTE, Command("unknown")),
+    ("approve" + QUOTE + "but fix slide 2 first", Command("unknown")),
+    ("I am on holiday until Monday." + QUOTE, Command("unknown"))])
+def test_an_email_reply_is_read_without_its_quote_and_signature(body, want):
+    assert parse_command(body) == want
+
+
+def test_approving_a_practice_email_posts_nothing(cloud, monkeypatch):
+    cloud.send_practice()
+    assert "Practice" in cloud.review.pages[3]["rec"]["headline"] and cloud.review.pages[3]["urls"]
+    cloud.review.answer(3, "approve now")
+    cloud.handle_answers()
+    assert cloud.instagram.live == []
+    sent = []
+
+    def fake(method, url, **k):
+        if method != "GET":
+            sent.append(k["json"])
+        rows = [{"number": 3}] if url.endswith("/issues") else [{"id": 1, "user": {"login": "me", "type": "User"}, "body": "approve"}]
+        return Resp(rows if method == "GET" else {"id": 2})
+
+    monkeypatch.setattr("ai_radar.github_review.requests.request", fake)
+    GitHubReview("me/radar", "t").answer_practice()
+    assert "read your reply as: approve" in sent[0]["body"] and sent[1] == {"state": "closed"}
 
 
 def test_instagram_calls_follow_metas_steps(monkeypatch):

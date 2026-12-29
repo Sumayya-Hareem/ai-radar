@@ -2,10 +2,8 @@ name: Make today's posts
 
 on:
   schedule:
-    # The second run fills anything the first one missed. GitHub sometimes delays or drops a scheduled run.
-    - cron: "43 7 * * *"
-      timezone: "Asia/Karachi"
-    - cron: "43 10 * * *"
+    # Later runs only fill what is still missing. GitHub often delays or drops a scheduled run.
+    - cron: "13,43 7-10 * * *"
       timezone: "Asia/Karachi"
   workflow_dispatch: # the "Run workflow" button
 

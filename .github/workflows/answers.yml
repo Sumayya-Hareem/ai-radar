@@ -3,8 +3,8 @@ name: Read answers and post
 on:
   issue_comment:
     types: [created]
-  schedule: # sends approved posts that were waiting for their turn
-    - cron: "17 8-23 * * *"
+  schedule: # sends approved posts that were waiting for their turn. Several an hour, because GitHub skips some
+    - cron: "7,27,47 8-23 * * *"
       timezone: "Asia/Karachi"
   workflow_dispatch:
 

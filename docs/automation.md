@@ -1,13 +1,14 @@
 # Running without a laptop
 
-GitHub does the work. Your phone is only for approving.
+GitHub does the work. You approve from Gmail, by replying to an email.
 
-1. **07:43 every morning (Pakistan time)** GitHub makes the day's posts and opens one issue per post, with the slides,
-   caption and source links. It is assigned to you, so GitHub notifies you by app or email.
-2. **You reply to the issue:** `approve`, `reject`, `caption: your new text`, or
+1. **From 07:13 every morning (Pakistan time)** GitHub makes the day's posts and emails you each draft, with the slides,
+   caption and source links. GitHub can start late, so it tries again every half hour until 10:43.
+2. **You reply to that email:** `approve`, `reject`, `caption: your new text`, or
    `rewrite: what to change`, such as `rewrite: say this affected only some accounts`. Only an exact answer from the
    repository owner counts. Anything else changes nothing.
-   If Google's AI is too busy for a rewrite, it is tried again every hour by itself.
+   Commenting on the post's GitHub page does the same.
+   If Google's AI is too busy for a rewrite, it is tried again by itself.
 3. **The post goes up.** Approved posts are spaced at least 4 hours apart. `approve now` skips the wait.
 4. **No answer?** The post is dropped as old news after two days. Nothing is posted without your approval.
 
@@ -26,9 +27,14 @@ In the repository, open **Settings > Secrets and variables > Actions**.
 
 Then open the **Actions** tab, choose **Make today's posts** and press **Run workflow** for a first run.
 After adding the Instagram token, run **Check Instagram connection**. It shows which account is connected and posts nothing.
+To try the emails, run **Send a practice email** and reply to it. A practice reply can never post anything.
 
 ## Good to know
 
+- **Email replies become public comments** on the post's page, so write only the answer. GitHub hides email addresses
+  and removes most signatures.
+- **Do not forward the draft emails.** Their reply address is private to you: a reply sent to it counts as yours.
+- The emails go to the address set in GitHub under **Settings > Notifications**.
 - **The repository has to be public.** Instagram downloads the slides from a public address, and GitHub only gives public
   repositories one. Drafts are therefore visible to anyone who looks. Secrets stay hidden either way.
 - The `state` branch holds the slides and the list of stories already used. Do not delete it.
