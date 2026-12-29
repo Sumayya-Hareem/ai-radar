@@ -36,6 +36,10 @@ class FakeReview:
 
     def update(self, number, rec, image_urls, sources, caption):
         self.pages[number] = {"rec": rec, "urls": image_urls, "caption": caption, "sources": sources}
+        self.closed.discard(number)
+
+    def reopen(self, number):
+        self.closed.discard(number)
 
     def answer(self, number, text):
         cmd = parse_command(text)
@@ -335,11 +339,13 @@ def test_rewrite_uses_the_note_and_needs_a_new_approval(cloud):
     cloud.llm, before = Rewriter(), cloud.review.pages[1]
     cloud.review.answer(1, "approve")
     cloud.review.answer(1, "rewrite: say it affects some accounts only")
+    cloud.review.closed.add(1)  # the "Close with comment" button
     cloud.handle_answers()
     after = cloud.review.pages[1]
     assert "some accounts only" in cloud.llm.asked["feedback"][0] and cloud.llm.asked["previous_draft"]
     assert after["rec"]["headline"] == "Better headline" and not set(after["urls"]) & set(before["urls"])
     assert after["rec"]["post"].theme == before["rec"]["post"].theme
+    assert 1 not in cloud.review.closed
     assert cloud.instagram.live == []  # the earlier approval was for the earlier wording
     cloud.review.answer(1, "approve")
     cloud.handle_answers()

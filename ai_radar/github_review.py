@@ -83,8 +83,11 @@ class GitHubReview:
         return self._call("POST", "issues", json={**page, "labels": [LABEL], "assignees": [self.owner]})["number"]
 
     def update(self, number: int, rec: dict, image_urls: list[str], sources: list, caption: str) -> None:
-        """Show a rewritten post on its existing page."""
-        self._call("PATCH", f"issues/{number}", json=self._page(rec, image_urls, sources, caption))
+        """Show a rewritten post on its existing page, reopened in case it was closed along with the comment."""
+        self._call("PATCH", f"issues/{number}", json={**self._page(rec, image_urls, sources, caption), "state": "open"})
+
+    def reopen(self, number: int) -> None:
+        self._call("PATCH", f"issues/{number}", json={"state": "open"})
 
     def commands(self, number: int, after: int) -> list[Command]:
         """The owner's answers newer than comment `after`, oldest first. Anyone else's are ignored."""

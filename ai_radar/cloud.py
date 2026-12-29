@@ -145,6 +145,7 @@ class Cloud:
             post = draft.draft_post(self.llm, plan, self.settings, [f"The editor asks: {note}"], old)
         except (LLMError, draft.DraftError, draft.NotComparable) as exc:
             log.warning("rewrite of post %s failed: %s", pid, exc)
+            self.review.reopen(issue)
             self.review.reply(issue, "I could not rewrite it just now, so it has not changed and is not approved. "
                                      "Google's AI may be busy. Please send the same reply again in a while.")
             return
@@ -205,6 +206,7 @@ class Cloud:
 
     def _failed(self, rec: dict, why: str) -> None:
         self.store.set_status(rec["id"], "failed")
+        self.review.reopen(rec["issue"])
         self.review.reply(rec["issue"], f"Not posted. {why}\n\nReply `approve` to try again, or `reject` to drop it.")
 
     def _settle_interrupted(self) -> None:
