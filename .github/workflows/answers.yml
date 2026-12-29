@@ -36,6 +36,10 @@ jobs:
         env:
           TZ: Asia/Karachi
           GITHUB_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          BRAND_NAME: ${{ vars.BRAND_NAME }}
+          BRAND_HANDLE: ${{ vars.BRAND_HANDLE }}
           INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
           INSTAGRAM_USERNAME: ${{ vars.INSTAGRAM_USERNAME }}
           POST_GAP_HOURS: ${{ vars.POST_GAP_HOURS }}

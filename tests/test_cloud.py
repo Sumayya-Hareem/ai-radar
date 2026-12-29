@@ -1,6 +1,7 @@
 """Phone approval and Instagram posting, against stand-ins. The rule under test: nothing is posted
 unless the owner approved that post, and never twice."""
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -13,7 +14,7 @@ from ai_radar.cloud_state import StateBranch
 from ai_radar.config import Settings
 from ai_radar.github_review import Command, GitHubReview, parse_command
 from ai_radar.instagram import Instagram, InstagramError
-from ai_radar.llm import MockLLM
+from ai_radar.llm import MockLLM, ModelBusy
 from ai_radar.util import days_ago_iso
 from conftest import ROOT
 
@@ -32,6 +33,9 @@ class FakeReview:
         n = len(self.pages) + 1
         self.pages[n] = {"rec": rec, "urls": image_urls, "caption": caption, "sources": sources}
         return n
+
+    def update(self, number, rec, image_urls, sources, caption):
+        self.pages[number] = {"rec": rec, "urls": image_urls, "caption": caption, "sources": sources}
 
     def answer(self, number, text):
         cmd = parse_command(text)
@@ -211,7 +215,7 @@ def test_the_demo_writer_is_refused(settings, store):
 
 @pytest.mark.parametrize("text,kind", [
     ("approve", "approve"), (" APPROVED. ", "approve"), ("yes", "approve"), ("approve now", "now"), ("Reject", "reject"),
-    ("no", "reject"), ("Caption:  hi", "caption"), ("do not approve", "unknown"), ("approve tomorrow", "unknown"), ("", "unknown")])
+    ("no", "reject"), ("Caption:  hi", "caption"), ("rewrite: shorter", "rewrite"), ("rewrite", "unknown"), ("do not approve", "unknown"), ("approve tomorrow", "unknown"), ("", "unknown")])
 def test_parse_command(text, kind):
     assert parse_command(text).kind == kind
 
@@ -319,3 +323,37 @@ def test_blank_settings_mean_default_and_a_key_alone_turns_gemini_on(monkeypatch
     assert (s.provider, s.posts_per_day, s.brand_name) == ("gemini", 2, "AI Radar") and s.demo_warning() == ""
     monkeypatch.setenv("LLM_PROVIDER", "mock")
     assert "LLM_PROVIDER is set to mock" in Settings.from_env().demo_warning()
+
+
+class Rewriter(RealLLM):
+    def complete_json(self, task, system, user, retries=1):
+        self.asked = json.loads(user)
+        return dict(super().complete_json(task, system, user, retries), headline="Better headline")
+
+
+def test_rewrite_uses_the_note_and_needs_a_new_approval(cloud):
+    cloud.llm, before = Rewriter(), cloud.review.pages[1]
+    cloud.review.answer(1, "approve")
+    cloud.review.answer(1, "rewrite: say it affects some accounts only")
+    cloud.handle_answers()
+    after = cloud.review.pages[1]
+    assert "some accounts only" in cloud.llm.asked["feedback"][0] and cloud.llm.asked["previous_draft"]
+    assert after["rec"]["headline"] == "Better headline" and not set(after["urls"]) & set(before["urls"])
+    assert after["rec"]["post"].theme == before["rec"]["post"].theme
+    assert cloud.instagram.live == []  # the earlier approval was for the earlier wording
+    cloud.review.answer(1, "approve")
+    cloud.handle_answers()
+    assert cloud.instagram.live[0][0] == after["urls"]
+
+
+def test_a_failed_rewrite_changes_nothing_and_cancels_the_approval(cloud):
+    class Busy(RealLLM):
+        def complete_json(self, *a, **k):
+            raise ModelBusy("busy")
+
+    cloud.llm, before = Busy(), cloud.review.pages[1]["urls"]
+    cloud.review.answer(1, "approve")
+    cloud.review.answer(1, "rewrite: shorter")
+    cloud.handle_answers()
+    assert cloud.review.pages[1]["urls"] == before and cloud.instagram.live == []
+    assert "could not rewrite" in cloud.review.said[-1][1]

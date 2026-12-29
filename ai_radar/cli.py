@@ -108,6 +108,8 @@ def cmd_cloud(args) -> int:
                   f"https://raw.githubusercontent.com/{repo}/{state.branch}/posts", _instagram(),
                   float(os.environ.get("POST_GAP_HOURS") or 4))
     if args.action == "answers":
+        if settings.provider != "mock":
+            cloud.llm = make_llm(settings)
         cloud.handle_answers()
         return 0
     try:

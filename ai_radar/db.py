@@ -186,6 +186,13 @@ class Store:
         with self.conn:
             self.conn.execute(f"UPDATE posts SET {sets} WHERE id = ?", (*fields.values(), post_id))
 
+    def replace_post(self, post_id: int, post: Post, flags: list[dict], out_dir: str) -> None:
+        """Swap in a rewritten version. It needs a new approval, so it goes back to draft."""
+        with self.conn:
+            self.conn.execute("UPDATE posts SET post = ?, headline = ?, flags = ?, out_dir = ?, status = ? WHERE id = ?",
+                              (post.model_dump_json(), post.headline, json.dumps(flags), out_dir,
+                               "flagged" if flags else "draft", post_id))
+
     def update_post(self, post_id: int, post: Post) -> None:
         with self.conn:
             self.conn.execute("UPDATE posts SET post = ?, headline = ? WHERE id = ?",

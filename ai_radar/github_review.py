@@ -15,7 +15,8 @@ HELP = ("Reply with one of these:\n\n"
         "- `approve` to post it\n"
         "- `approve now` to skip the gap between posts\n"
         "- `reject` to drop it\n"
-        "- `caption: your new text` to change the caption")
+        "- `caption: your new text` to change the caption\n"
+        "- `rewrite: what to change` to have the slides written again")
 
 _APPROVE = {"approve", "approved", "yes", "ok", "okay", "post", "post it"}
 _NOW = {"approve now", "post now"}
@@ -24,7 +25,7 @@ _REJECT = {"reject", "rejected", "no", "drop", "skip"}
 
 @dataclass
 class Command:
-    kind: str  # approve | now | reject | caption | unknown
+    kind: str  # approve | now | reject | caption | rewrite | unknown
     text: str = ""
     comment_id: int = 0
 
@@ -32,9 +33,9 @@ class Command:
 def parse_command(body: str) -> Command:
     """Only an exact answer counts, so "don't approve yet" can never approve a post."""
     body = body.strip()
-    m = re.match(r"caption\s*:\s*(.+)", body, re.I | re.S)
+    m = re.match(r"(caption|rewrite)\s*:\s*(.+)", body, re.I | re.S)
     if m:
-        return Command("caption", m.group(1).strip())
+        return Command(m.group(1).lower(), m.group(2).strip())
     word = re.sub(r"[\s.!`*]+", " ", body.lower()).strip()
     for kind, words in (("now", _NOW), ("approve", _APPROVE), ("reject", _REJECT)):
         if word in words:
@@ -63,8 +64,8 @@ class GitHubReview:
         r.raise_for_status()
         return r.json() if r.content else {}
 
-    def announce(self, rec: dict, image_urls: list[str], sources: list, caption: str) -> int:
-        """Open the review page for a post and return its number. Assigning it to you sends the notification."""
+    @staticmethod
+    def _page(rec: dict, image_urls: list[str], sources: list, caption: str) -> dict:
         fence = "```"
         while fence in caption:
             fence += "`"
@@ -74,10 +75,16 @@ class GitHubReview:
         body += [f"![Slide {n}]({u})" for n, u in enumerate(image_urls, 1)]
         body += ["", "**Caption**", f"{fence}text", caption, fence, "", "**Check the facts here**",
                  *(f"- [{_plain(i.title)}]({i.url})" for i in sources)]
-        issue = self._call("POST", "issues", json={
-            "title": f"{rec['day']}: {rec['headline'].replace('@', '@' + chr(0x200b))}", "body": "\n".join(body),
-            "labels": [LABEL], "assignees": [self.owner]})
-        return issue["number"]
+        return {"title": f"{rec['day']}: {rec['headline'].replace('@', '@' + chr(0x200b))}", "body": "\n".join(body)}
+
+    def announce(self, rec: dict, image_urls: list[str], sources: list, caption: str) -> int:
+        """Open the review page for a post and return its number. Assigning it to you sends the notification."""
+        page = self._page(rec, image_urls, sources, caption)
+        return self._call("POST", "issues", json={**page, "labels": [LABEL], "assignees": [self.owner]})["number"]
+
+    def update(self, number: int, rec: dict, image_urls: list[str], sources: list, caption: str) -> None:
+        """Show a rewritten post on its existing page."""
+        self._call("PATCH", f"issues/{number}", json=self._page(rec, image_urls, sources, caption))
 
     def commands(self, number: int, after: int) -> list[Command]:
         """The owner's answers newer than comment `after`, oldest first. Anyone else's are ignored."""

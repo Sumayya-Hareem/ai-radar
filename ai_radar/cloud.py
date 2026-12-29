@@ -13,12 +13,15 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Callable
 
+from . import draft, verify
+from .compare import Plan, Story
 from .config import Settings
 from .daily import run_daily
 from .db import Store
 from .github_review import HELP
 from .instagram import Instagram, InstagramError, to_jpegs
-from .llm import BaseLLM
+from .llm import BaseLLM, LLMError
+from .render import render_post
 from .util import from_iso, to_iso, utcnow
 
 log = logging.getLogger("ai_radar.cloud")
@@ -35,6 +38,7 @@ class Cloud:
     image_base: str  # public address that the slides folder is served from
     instagram: Instagram | None = None  # None until the account is connected
     gap_hours: float = 4
+    llm: BaseLLM | None = None  # writes the posts you ask to have rewritten
 
     # ---- morning: make posts and ask ---------------------------------------------------------------
     def make_posts(self, llm: BaseLLM, day: str | None = None) -> dict:
@@ -51,11 +55,14 @@ class Cloud:
         self.save()  # the slides must be online before the review page shows them
         for rec in self._waiting():
             if not rec["issue"]:  # also catches a post whose page failed to open last time
-                number = self.review.announce(rec, self._urls(rec), list(self.store.get_items(
-                    rec["post"].all_source_ids()).values()), self._caption(rec))
+                number = self.review.announce(*self._page(rec))
                 self.store.set_fields(rec["id"], issue=number)
         self.save()
         return out
+
+    def _page(self, rec: dict) -> tuple:
+        sources = list(self.store.get_items(rec["post"].all_source_ids()).values())
+        return rec, self._urls(rec), sources, self._caption(rec)
 
     def _waiting(self) -> list[dict]:
         return [p for p in reversed(self.store.list_posts()) if p["slot"] and p["status"] in ("draft", "flagged")]
@@ -102,6 +109,8 @@ class Cloud:
             post.caption, post.hashtags = cmd.text, []
             self.store.update_post(pid, post)
             self.review.reply(issue, f"Caption changed. It is now exactly:\n\n~~~text\n{cmd.text.replace('~~~', '')}\n~~~")
+        elif cmd.kind == "rewrite":
+            self._rewrite(rec, cmd.text)
         elif cmd.kind in ("approve", "now"):
             if self.instagram is None:
                 self.store.set_status(pid, "approved")
@@ -118,6 +127,39 @@ class Cloud:
                                          "waiting its turn. Reply `approve now` to post it right away, or `reject` to stop it.")
         else:
             self.review.reply(issue, "I did not understand that, so nothing has changed. " + HELP)
+
+    def _rewrite(self, rec: dict, note: str) -> None:
+        """Write the slides again from the same sources, following the owner's note."""
+        pid, issue, old = rec["id"], rec["issue"], rec["post"]
+        if rec["status"] == "queued":
+            self.store.set_status(pid, "draft")  # the approval was for the earlier wording
+        if self.llm is None:
+            self.review.reply(issue, "I cannot rewrite it because the GEMINI_API_KEY secret is missing.")
+            return
+        ids = {rec["lead_item_id"], *old.all_source_ids()}
+        stories = {i.id: Story(i, t) for i, t in self.store.triaged_pairs(3650) if i.id in ids}
+        lead = stories.pop(rec["lead_item_id"])
+        plan = Plan(old.kind, lead, list(stories.values()))
+        self.llm.fresh_start()
+        try:
+            post = draft.draft_post(self.llm, plan, self.settings, [f"The editor asks: {note}"], old)
+        except (LLMError, draft.DraftError, draft.NotComparable) as exc:
+            log.warning("rewrite of post %s failed: %s", pid, exc)
+            self.review.reply(issue, "I could not rewrite it just now, so it has not changed and is not approved. "
+                                     "Google's AI may be busy. Please send the same reply again in a while.")
+            return
+        flags = [f.to_dict() for f in verify.verify_post(post, [s.item for s in plan.stories()])]
+        post.theme = old.theme
+        # A new folder gives the slides new addresses, so no phone shows the old pictures from memory.
+        folder = Path(self.settings.out_dir) / f"{utcnow():%Y%m%d-%H%M%S}-rewrite-{pid}"
+        render_post(post, {s.item.id: s.item for s in plan.stories()}, folder, brand=self.settings.brand_name,
+                    handle=self.settings.brand_handle, date_str=f"{utcnow():%d %b %Y}")
+        to_jpegs(folder)
+        self.store.replace_post(pid, post, flags, str(folder))
+        self.save()
+        self.review.update(issue, *self._page(self.store.get_post(pid)))
+        self.review.reply(issue, "Rewritten. The new slides and caption are at the top of this page. "
+                                 "Reply `approve` if you are happy with them.")
 
     def _wait_hours(self) -> float:
         times = [p["published_at"] for p in self.store.list_posts("published") if p["published_at"]]

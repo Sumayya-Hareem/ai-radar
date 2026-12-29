@@ -20,7 +20,7 @@ concurrency: # shared with answers.yml, so two runs never change the saved state
 jobs:
   make:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:

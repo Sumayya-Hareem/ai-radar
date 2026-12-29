@@ -4,7 +4,8 @@ GitHub does the work. Your phone is only for approving.
 
 1. **07:43 every morning (Pakistan time)** GitHub makes the day's posts and opens one issue per post, with the slides,
    caption and source links. It is assigned to you, so GitHub notifies you by app or email.
-2. **You reply to the issue:** `approve`, `reject`, or `caption: your new text`. Only an exact answer from the
+2. **You reply to the issue:** `approve`, `reject`, `caption: your new text`, or
+   `rewrite: what to change`, such as `rewrite: say this affected only some accounts`. Only an exact answer from the
    repository owner counts. Anything else changes nothing.
 3. **The post goes up.** Approved posts are spaced at least 4 hours apart. `approve now` skips the wait.
 4. **No answer?** The post is dropped as old news after two days. Nothing is posted without your approval.

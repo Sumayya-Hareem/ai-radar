@@ -5,9 +5,10 @@ import sqlite3
 import pytest
 
 from ai_radar import verify
-from ai_radar.compare import ROTATION, Story, plan_slot, same_story
+from ai_radar.compare import ROTATION, Plan, Story, plan_slot, same_story
 from ai_radar.daily import run_daily, slots
 from ai_radar.db import Store
+from ai_radar.draft import draft_post
 from ai_radar.heuristics import looks_relevant
 from ai_radar.llm import MockLLM
 from ai_radar.models import Item, Post, Triage
@@ -161,3 +162,36 @@ def test_a_headline_without_a_readable_article_is_never_posted(store, settings, 
     run_daily(settings, store, MockLLM())
     (post,) = store.list_posts()
     assert post["lead_item_id"] == "solid"
+
+
+def test_an_impossible_comparison_gives_its_slot_to_another_topic(store, settings):
+    class Refuses(MockLLM):
+        def complete_json(self, task, system, user, retries=1):
+            if task == "draft" and '"kind": "comparison"' in user:
+                return {"not_comparable": True}
+            return super().complete_json(task, system, user, retries)
+
+    out = run_daily(settings, store, Refuses(), fixture=DAILY, day="d1")
+    assert out["results"]["rotating-1"]["post_id"]
+    assert {p["kind"] for p in store.list_posts() if p["slot"] == "rotating-1"} == {"quantum"}
+
+
+def test_unrelated_news_about_two_big_models_is_not_compared(settings):
+    news = [story("g", "Google adds guardrails to Gemini", category="feature_update", product="Gemini", purpose="foundation model"),
+            story("c", "Claude Opus 5.6 is out", category="model_launch", product="Claude Opus 5.6", purpose="foundation model"),
+            story("c2", "Claude changes its billing", category="model_launch", product="Claude", purpose="foundation model")]
+    assert plan_slot("rotating-1", news, [], settings).kind != "comparison"
+    rival = story("r", "Zed 2 is out", category="model_launch", product="Zed 2", purpose="foundation model")
+    plan = plan_slot("rotating-1", [*news, rival], [], settings)
+    assert plan.kind == "comparison" and len(plan.stories()) == 2
+
+
+def test_unused_sources_and_glossary_words_are_dropped(settings):
+    class Extra(MockLLM):
+        def complete_json(self, *a, **k):
+            return {"kind": "news", "headline": "Acme uses Git", "caption": "ok?", "source_item_ids": ["a", "unused"],
+                    "slides": [{"title": "t", "bullets": ["Plain words"], "sources": ["a"]}] * 3,
+                    "glossary": [{"term": "Git data", "meaning": "m"}, {"term": "Benchmark", "meaning": "m"}]}
+
+    post = draft_post(Extra(), Plan("news", Story(*story("a", "Acme"))), settings)
+    assert post.all_source_ids() == ["a"] and [t.term for t in post.glossary] == ["Git data"]

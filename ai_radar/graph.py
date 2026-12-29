@@ -17,7 +17,7 @@ from . import article, compare, draft, ingest, render, triage, verify
 from .compare import Plan
 from .config import Settings
 from .db import Store
-from .draft import DraftError
+from .draft import DraftError, NotComparable
 from .llm import BaseLLM, LLMError
 from .models import Post
 from .util import utcnow
@@ -42,6 +42,7 @@ class State(TypedDict, total=False):
     attempt: int
     feedback: list
     files: list
+    skip_comparison: bool  # the sources turned out not to support one
     busy: bool  # the model was unreachable, as opposed to a quiet news day
     post_id: Optional[int]
     message: str
@@ -68,7 +69,8 @@ def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
         thin: set[str] = set()  # stories we only have a headline for: never write a post from those
         for _ in range(8):
             plan = compare.plan_slot(state["slot"], pairs, covered, settings, store.last_used_kinds(),
-                                     store.day_kinds(state["day"]), skip=thin)
+                                     store.day_kinds(state["day"]) | ({"comparison"} if state.get("skip_comparison")
+                                                                      else set()), skip=thin)
             if plan is None:
                 break
             if state.get("read_articles"):
@@ -81,6 +83,7 @@ def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
                     thin |= headline_only
                     continue
             log.info("selected %s for %s: %s", plan.kind, state["slot"], plan.lead.item.title)
+            llm.fresh_start()  # writing matters most, so give the best model another chance
             return {"plan": plan, "attempt": 0, "feedback": []}
         stats = state.get("triage_stats") or {}
         if stats.get("failed") and not stats.get("classified"):
@@ -102,7 +105,11 @@ def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
     def n_draft(state: State) -> dict:
         attempt = state.get("attempt", 0) + 1
         try:
-            post = draft.draft_post(llm, state["plan"], settings, state.get("feedback") or None)
+            post = draft.draft_post(llm, state["plan"], settings, state.get("feedback") or None,
+                                    state.get("post"))
+        except NotComparable as exc:
+            log.info("%s Choosing another topic.", exc)
+            return {"post": None, "skip_comparison": True, "message": str(exc)}
         except (DraftError, LLMError) as exc:
             if state.get("post"):  # a fix was refused: keep the first draft, with its flags showing
                 log.warning("revision failed, keeping the flagged draft: %s", exc)
@@ -138,7 +145,10 @@ def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
         return "draft" if state.get("plan") else "end"
 
     def after_draft(state: State) -> str:
-        return "verify" if state.get("post") else "end"
+        if state.get("post"):
+            return "verify"
+        retry = state.get("slot") and state.get("skip_comparison") and state["plan"].kind == "comparison"
+        return "select" if retry else "end"
 
     def after_verify(state: State) -> str:
         revisable = [f for f in state.get("flags", []) if f["revisable"]]
@@ -157,7 +167,7 @@ def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
     g.add_edge("ingest", "triage")
     g.add_edge("triage", "select")
     g.add_conditional_edges("select", after_select, {"draft": "draft", "end": END})
-    g.add_conditional_edges("draft", after_draft, {"verify": "verify", "end": END})
+    g.add_conditional_edges("draft", after_draft, {"verify": "verify", "select": "select", "end": END})
     g.add_conditional_edges("verify", after_verify, {"revise": "revise", "render": "render"})
     g.add_edge("revise", "draft")
     g.add_edge("render", "save")

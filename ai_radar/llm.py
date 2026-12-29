@@ -69,6 +69,9 @@ def extract_json(text: str) -> Any:
 class BaseLLM:
     name = "base"
 
+    def fresh_start(self) -> None:
+        """Forget that a model was busy. Only clients with backup models need this."""
+
     def _complete(self, system: str, user: str) -> str:
         raise NotImplementedError
 
@@ -94,7 +97,11 @@ class GeminiLLM(BaseLLM):
         if not api_key:
             raise LLMError("GEMINI_API_KEY is not set")
         self.api_key, self.timeout, self.max_retries = api_key, timeout, max_retries
-        self.models = [model, *(m for m in fallbacks if m != model)]
+        self.all_models = [model, *(m for m in fallbacks if m != model)]
+        self.models = list(self.all_models)
+
+    def fresh_start(self) -> None:
+        self.models = list(self.all_models)
 
     @property
     def model(self) -> str:

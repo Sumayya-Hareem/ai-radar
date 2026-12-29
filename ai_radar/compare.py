@@ -57,16 +57,22 @@ def _rank(s: Story):
     return (s.triage.score, s.item.published)
 
 
+def _same_product(a: str, b: str) -> bool:
+    """"Claude" and "Claude Opus 5.6" are one product in two headlines, not two tools."""
+    ta, tb = set(_norm(a).split()), set(_norm(b).split())
+    return ta <= tb or tb <= ta
+
+
 def find_peers(lead: Story, pool: list[Story], limit: int = 3, min_score: int = 4) -> list[Story]:
     """Other products with the same purpose, best first, one per product."""
-    seen = {_norm(lead.triage.product)}
+    seen = [lead.triage.product]
     peers: list[Story] = []
     for s in sorted(pool, key=_rank, reverse=True):
-        key = _norm(s.triage.product)
-        if (s.item.id == lead.item.id or not key or key in seen or not s.triage.is_ai
+        product = s.triage.product
+        if (s.item.id == lead.item.id or not _norm(product) or any(_same_product(product, p) for p in seen) or not s.triage.is_ai
                 or s.triage.score < min_score or not same_purpose(lead.triage.purpose, s.triage.purpose)):
             continue
-        seen.add(key)
+        seen.append(product)
         peers.append(s)
         if len(peers) == limit:
             break
@@ -142,9 +148,13 @@ def plan_slot(slot: str, pairs: list[tuple[Item, Triage]], covered: list[tuple[I
     for kind in order:
         if kind == "comparison":
             for lead in fresh(settings.lookback_days, is_ai):
-                peers = find_peers(lead, ai_pool)
-                if lead.triage.product and lead.triage.category in ("model_launch", "tool_launch", "feature_update") and peers:
-                    return Plan(kind, lead, peers)
+                # General models get news of every sort, so only launches of them can be set side by side.
+                general = same_purpose(lead.triage.purpose, "foundation model")
+                kinds = {"model_launch"} if general else {"model_launch", "tool_launch", "feature_update"}
+                if lead.triage.product and lead.triage.category in kinds:
+                    peers = find_peers(lead, [s for s in ai_pool if s.triage.category in kinds])
+                    if peers:
+                        return Plan(kind, lead, peers)
             continue
         test = {"quantum": lambda s: s.triage.topic == "quantum",
                 "company": lambda s: is_ai(s) and _is_company_news(s),
