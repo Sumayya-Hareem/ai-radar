@@ -299,6 +299,9 @@ On Wed, Dec 30, 2026 at 7:50 AM github-actions[bot] <
     ("rewrite: say who pays,\nand drop slide 4" + QUOTE, Command("rewrite", "say who pays,\nand drop slide 4")),
     ("rewrite: please explain in the plain words slide what an app programming\ninterface is, simply" + QUOTE,
      Command("rewrite", "please explain in the plain words slide what an app programming interface is, simply")),
+    # the Gmail phone app puts "wrote:" on a line of its own
+    ("Approve\r\n\r\nOn Wed, 30 Dec 2026, 09:25 github-actions[bot], ***@***.***>\r\nwrote:\r\n\r\n> New draft.\r\n>\r\n",
+     Command("approve")),
     # none of these is a yes
     (QUOTE, Command("unknown")),
     ("> approve", Command("unknown")),

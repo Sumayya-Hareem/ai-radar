@@ -36,7 +36,7 @@ class Command:
 
 
 # What mail apps add around a reply. GitHub removes most of it, but does not promise to.
-_QUOTE_INTRO = re.compile(r"^On\b[^\n]*(?:\n(?![ \t]*$)[^\n]+){0,3}?\bwrote:[ \t]*$", re.M)
+_QUOTE_INTRO = re.compile(r"^On\b[^\n]*(?:\n(?![ \t]*$)[^\n]*?){0,3}?\bwrote:[ \t]*$", re.M)
 _MAIL_LINES = re.compile(r"^(?:>.*|[ \t]*Message ID:.*|[ \t]*(?:Sent from|Get Outlook for) .*)$", re.M | re.I)
 _SIGNATURE = re.compile(r"^--[ \t]*$.*", re.M | re.S)
 
