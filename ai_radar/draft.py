@@ -26,6 +26,7 @@ GROUNDING RULES (most important):
 - Keep every claim attached to whoever made it. If one person, an unnamed user or a single test is the only basis, say "according to ..." on that slide, and never state it as settled fact.
 - Keep the limits the items give: how many people or accounts were affected, which version, "in its own test", "up to". Leaving them out makes a story sound bigger than it is.
 - Money: say who pays, everywhere the amount appears, headline and caption included. When several parties share a total, never credit all of it to one of them or to a country.
+- Silence is not a denial. When an item says a company did not mention or address something, never write that it did not happen or that the company ruled it out. That belongs on the "What we don't know yet" slide, which holds only open questions, never known facts.
 - Introduce a person by role the first time ("Jane Roe of Acme"). Give the company's reply to any criticism.
 - Every slide lists in "sources" the ids of the items its facts came from.
 
