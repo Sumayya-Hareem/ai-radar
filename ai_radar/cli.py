@@ -96,6 +96,7 @@ def cmd_cloud(args) -> int:
             print(f"Connected to @{insta.account()['username']}. Nothing was posted.")
         except InstagramError as exc:
             print(f"Not connected: {exc}", file=sys.stderr)
+            print("\n".join(insta.diagnose()), file=sys.stderr)
             return 1
         return 0
 

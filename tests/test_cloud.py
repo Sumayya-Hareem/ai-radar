@@ -362,6 +362,14 @@ def test_instagram_errors_are_clear_and_never_show_the_token(monkeypatch):
     assert "SECRET" not in str(e.value) and not e.value.unclear
 
 
+def test_a_refusal_logs_metas_codes_but_not_its_words(monkeypatch, caplog):
+    error = {"code": 200, "error_subcode": 7, "type": "OAuthException", "message": "API access blocked. SECRET"}
+    monkeypatch.setattr(ig.requests, "request", lambda *a, **k: Resp({"error": error}, 400))
+    report = Instagram("SECRET").diagnose()
+    assert len(report) == 5 and all("API access blocked" in line for line in report)
+    assert "code 200, subcode 7" in caplog.text and "SECRET" not in caplog.text
+
+
 def test_state_branch_round_trip_keeps_one_commit_and_refuses_to_overwrite(tmp_path):
     remote = tmp_path / "remote.git"
     subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)

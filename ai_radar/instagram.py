@@ -6,12 +6,15 @@ steps: `prepare` uploads everything and is harmless, and only `publish` makes th
 
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
 import requests
 from PIL import Image
+
+log = logging.getLogger("ai_radar.instagram")
 
 API = "https://graph.facebook.com/v26.0"
 CAPTION_LIMIT = 2200
@@ -64,6 +67,10 @@ class Instagram:
             text = err.get("error_user_msg") or err.get("message") or f"HTTP {r.status_code}"
             if err.get("code") == 190:
                 text = "The access token has expired or was cancelled. Make a new one and update the INSTAGRAM_TOKEN secret."
+            # Meta's codes, for finding the cause. Logs are public, so nothing else from the answer goes in.
+            log.warning("Meta refused %s %s: HTTP %s, code %s, subcode %s, type %s, trace %s", method,
+                        path.split("/")[-1], r.status_code, err.get("code"), err.get("error_subcode"),
+                        err.get("type"), err.get("fbtrace_id"))
             raise InstagramError(text, unclear=r.status_code >= 500)
         return body
 
@@ -79,6 +86,23 @@ class Instagram:
                                      "This token covers several accounts. Set INSTAGRAM_USERNAME to choose one.")
             self._account = found[0]
         return self._account
+
+    def diagnose(self) -> list[str]:
+        """Try one harmless read at each level, to show whether the token, the app or the account is refused."""
+        def account_read():
+            return self._call("GET", f"{self.account()['id']}", fields="id")
+
+        out = []
+        for name, read in (("token", lambda: self._call("GET", "me", fields="id")),
+                           ("permissions", lambda: self._call("GET", "me/permissions")),
+                           ("app", lambda: self._call("GET", "app", fields="id")),
+                           ("account list", self.account), ("account", account_read)):
+            try:
+                read()
+                out.append(f"{name}: ok")
+            except InstagramError as exc:
+                out.append(f"{name}: {exc}")
+        return out
 
     def prepare(self, image_urls: list[str], caption: str) -> str:
         """Hand Meta the slides and caption. Returns the container id. Nothing is visible yet."""
