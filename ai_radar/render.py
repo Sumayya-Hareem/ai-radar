@@ -246,7 +246,7 @@ def _art(c: Canvas, kind: str):
         c.circle(W - 425, 265, 17, t.accent)
 
 
-_TAG = {"launch": "New launch", "comparison": "Tool face-off", "news": "For builders", "quantum": "Quantum",
+_TAG = {"launch": "New launch", "comparison": "Tool face-off", "news": "Top AI story", "quantum": "Quantum",
         "company": "Company update", "model": "New model"}
 
 
@@ -423,7 +423,7 @@ def _sources_slide(c: Canvas, post: Post, items: list[Item], handle: str):
         y += room
     c.d.text((MARGIN + 40, BOTTOM - 50), "AI-assisted summary. Check the details at the source.",
              font=font("medium", 22), fill=c.t.ink)
-    c.footer(f"Follow {handle or c.brand} for AI news you can build with")
+    c.footer(f"Follow {handle or c.brand} for AI news in plain words")
 
 
 def render_slides(post: Post, items: dict[str, Item], *, brand: str = "AI Radar", handle: str = "",

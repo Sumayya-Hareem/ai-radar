@@ -86,7 +86,7 @@ def engagement_flags(post: Post) -> list[Flag]:
     flags = []
     question = closing_question(post.caption)
     if not question:
-        flags.append(Flag("question", "The caption does not end with a question. Add one about the reader's own work.", True))
+        flags.append(Flag("question", "The caption does not end with a question. Add one about the reader's own work or life.", True))
     elif _YES_NO.match(question):
         flags.append(Flag("question", f"The closing question can be answered with yes or no: '{question}' "
                                       "Start it with what, which, how, where or why.", True))
