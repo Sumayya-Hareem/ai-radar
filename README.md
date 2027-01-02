@@ -66,24 +66,25 @@ Providers (`LLM_PROVIDER` in `.env`, or `--provider`): `mock` (offline), `gemini
 ### The daily run
 
 ```bash
-python -m ai_radar daily            # today's posts, from real feeds
+python -m ai_radar daily            # today's post, from real feeds
 python -m ai_radar daily --provider mock --fixture data/fixtures/daily_items.json    # offline demo
 ```
 
-It makes `POSTS_PER_DAY` posts (default 2, up to 5): the **top AI story**, then **rotating topics** (tool comparison,
-quantum, big company update, new model). Each rotating slot goes to the topic that has waited longest and has real news.
+It makes one post on the days in `POSTING_WEEK` (default `tue:news, thu:news, sat:news, sun:face-off`) and only collects
+news on the others. News posts are for **people who build things with AI**; the **tool face-off** is the weekly series. A big
+quantum story may take a news day, at most every four weeks. Every post carries one line of opinion, which you can replace.
 
 - **No repeats:** a story already covered is skipped, even when another site reports it under a different title.
-- **No filler:** a slot with nothing strong enough stays empty, and a story with only a headline to go on is never used.
+- **No filler:** a day with nothing strong enough has no post, and a story with only a headline to go on is never used.
 - **Fuller facts:** it reads the chosen article, not just the feed's one-line summary, when the site allows it.
 - **Plain words:** technical terms must be explained on an "In plain words" slide, or the post is flagged.
-- **Rerun any time:** finished slots are left alone, and a rejected post is replaced by another story.
+- **Rerun any time:** a finished post is left alone, and a rejected post is replaced by another story.
 - **Stale news is dropped:** daily posts not approved within `EXPIRE_DAYS` become `expired`.
 
 ### Commands
 
 ```
-python -m ai_radar daily [--posts 1-5] [--fixture PATH] [--no-ingest] [--provider P]
+python -m ai_radar daily [--slot news|face-off|quantum] [--fixture PATH] [--no-ingest] [--provider P]
 python -m ai_radar run [--mode auto|launch|comparison] [--fixture PATH] [--no-ingest] [--provider P]
 python -m ai_radar posts [--status flagged]
 python -m ai_radar approve 3 | reject 3
@@ -96,7 +97,7 @@ To run daily, see [docs/automation.md](docs/automation.md): GitHub makes the pos
 ## Configuration
 
 Feeds live in `feeds.yaml`. Everything else is an environment variable (see `.env.example`):
-`POSTS_PER_DAY`, `TOP_LOOKBACK_DAYS`, `EXPIRE_DAYS`, `LOOKBACK_DAYS` (how fresh a lead story must be), `COMPARE_WINDOW_DAYS`, `MAX_TRIAGE`, `MIN_SCORE`,
+`POSTING_WEEK`, `EXPIRE_DAYS`, `LOOKBACK_DAYS` (how fresh a lead story must be), `COMPARE_WINDOW_DAYS`, `MAX_TRIAGE`, `MIN_SCORE`,
 `BRAND_NAME`, `BRAND_HANDLE`.
 
 ## What the grounding check does and does not do
@@ -114,7 +115,7 @@ attached to the wrong product, will pass. That is why the review step exists and
 python -m pytest
 ```
 
-The tests cover the daily run and topic rotation, ingestion and dedupe, LLM output parsing, the Gemini request shape and retry behaviour, triage
+The tests cover the weekly plan and story choice, ingestion and dedupe, LLM output parsing, the Gemini request shape and retry behaviour, triage
 robustness against malformed model output, comparison planning, the grounding check, rendering with extreme text,
 the bounded revise loop, and a headless run of the Streamlit app.
 
