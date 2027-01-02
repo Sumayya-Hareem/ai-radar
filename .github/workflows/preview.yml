@@ -7,8 +7,8 @@ on:
       slot:
         description: Kind of post
         type: choice
-        options: [news, face-off]
-        default: news
+        options: [top, rotating-1, face-off]
+        default: top
 
 permissions:
   contents: read
