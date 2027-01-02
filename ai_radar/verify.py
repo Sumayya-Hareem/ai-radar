@@ -65,8 +65,33 @@ def _slide_texts(post: Post) -> list[tuple[str, str]]:
         out.append((f"slide {n}", " \n".join(parts)))
     out.append(("caption", post.caption))
     out.append(("headline", post.headline))
+    out.append(("take", post.take))
     out += [("glossary", f"{t.term}: {t.meaning}") for t in post.glossary]
     return out
+
+
+_OPENER = r"(?:is|are|was|do|does|did|will|would|can|could|should|have|has|had)"
+_YES_NO = re.compile(rf"^(?:[^?]*,\s*)?{_OPENER}\b(?![^?]*\bor\b)", re.I)
+
+
+def closing_question(caption: str) -> str:
+    """The question that ends the caption and the carousel, or ""."""
+    last = re.split(r"(?<=[.!?])\s+", caption.strip())[-1]
+    return last if last.endswith("?") else ""
+
+
+def engagement_flags(post: Post) -> list[Flag]:
+    """The page's own rules: an opinion on every post, and a question that starts a conversation."""
+    flags = []
+    question = closing_question(post.caption)
+    if not question:
+        flags.append(Flag("question", "The caption does not end with a question. Add one about the reader's own work.", True))
+    elif _YES_NO.match(question):
+        flags.append(Flag("question", f"The closing question can be answered with yes or no: '{question}' "
+                                      "Start it with what, which, how, where or why.", True))
+    if not post.take.strip():
+        flags.append(Flag("take", "The 'take' is missing. Add one line of opinion.", True))
+    return flags
 
 
 def plain_language_flags(post: Post) -> list[Flag]:
@@ -102,7 +127,7 @@ def verify_post(post: Post, evidence: list[Item]) -> list[Flag]:
         if EMOJI.search(text):
             flags.append(Flag("tone", f"{where}: remove emojis; keep the tone professional.", True))
 
-    flags += plain_language_flags(post)
+    flags += plain_language_flags(post) + engagement_flags(post)
 
     used = post.all_source_ids()
     if not used:
