@@ -32,6 +32,7 @@ class Triage(BaseModel):
     category: Category = "other"
     product: str = ""
     purpose: str = ""
+    for_builders: bool | None = None  # does it matter to people who build things? None: judged before this existed
     score: int = Field(0, ge=0, le=10)
     one_liner: str = ""
 
@@ -53,6 +54,16 @@ class Triage(BaseModel):
     @classmethod
     def _coerce_topic(cls, v):
         return "quantum" if v == "quantum" else "ai"
+
+    @field_validator("for_builders", mode="before")
+    @classmethod
+    def _coerce_builders(cls, v):
+        return v if isinstance(v, bool) else None
+
+    def suits_builders(self) -> bool:
+        if self.for_builders is not None:
+            return self.for_builders
+        return self.category in ("model_launch", "tool_launch", "feature_update")
 
     @field_validator("product", "purpose", "one_liner", mode="before")
     @classmethod
@@ -88,7 +99,9 @@ class Term(BaseModel):
 class Post(BaseModel):
     kind: PostKind
     headline: str
-    slides: list[Slide] = Field(min_length=3, max_length=8)
+    slides: list[Slide] = Field(min_length=3, max_length=7)  # Instagram takes 10; up to 3 are added when drawing
+    take: str = ""  # the page's own opinion, one line on a slide of its own
+    own_take: bool = False  # True when the owner wrote that line, so a rewrite must not change it
     caption: str
     hashtags: list[str] = Field(default_factory=list)
     glossary: list[Term] = Field(default_factory=list, max_length=4)
