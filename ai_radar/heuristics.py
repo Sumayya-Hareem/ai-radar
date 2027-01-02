@@ -184,7 +184,6 @@ def triage_dict(item: dict) -> dict:
     first = split_sentences(summary)[:1]
     return {
         "id": item["id"], "is_ai": is_ai and not quantum, "topic": "quantum" if quantum else "ai", "category": category, "product": product,
-        "for_builders": is_ai and not quantum and category in ("model_launch", "tool_launch", "feature_update"),
         "purpose": ("research" if category == "research" else guess_purpose(title, summary, category)) if is_ai else "",
         "score": score, "one_liner": _clip(first[0] if first else title, 140),
     }

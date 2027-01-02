@@ -32,7 +32,6 @@ class Triage(BaseModel):
     category: Category = "other"
     product: str = ""
     purpose: str = ""
-    for_builders: bool | None = None  # does it matter to people who build things? None: judged before this existed
     score: int = Field(0, ge=0, le=10)
     one_liner: str = ""
 
@@ -54,16 +53,6 @@ class Triage(BaseModel):
     @classmethod
     def _coerce_topic(cls, v):
         return "quantum" if v == "quantum" else "ai"
-
-    @field_validator("for_builders", mode="before")
-    @classmethod
-    def _coerce_builders(cls, v):
-        return v if isinstance(v, bool) else None
-
-    def suits_builders(self) -> bool:
-        if self.for_builders is not None:
-            return self.for_builders
-        return self.category in ("model_launch", "tool_launch", "feature_update")
 
     @field_validator("product", "purpose", "one_liner", mode="before")
     @classmethod
