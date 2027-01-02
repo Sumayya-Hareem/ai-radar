@@ -18,9 +18,9 @@ def item(i="a1", title="Acme releases Foo", summary="Foo has a 200K token window
                 summary=summary)
 
 
-def make_post(bullets, caption="Plain caption.", sources=("a1",), table=None, title="What's new"):
+def make_post(bullets, caption="Plain caption. Which one fits you?", sources=("a1",), table=None, title="What's new"):
     return Post.model_validate({
-        "kind": "launch", "headline": "Foo launches", "caption": caption, "hashtags": ["ai", "#ml"],
+        "kind": "launch", "headline": "Foo launches", "caption": caption, "hashtags": ["ai", "#ml"], "take": "I would wait a week.",
         "source_item_ids": list(sources),
         "glossary": [{"term": "Token", "meaning": "A small chunk of text."},
                      {"term": "Context window", "meaning": "How much text it can keep in mind."},
@@ -72,7 +72,7 @@ def test_table_cells_are_checked_too():
 def test_render_writes_slides_caption_and_json(tmp_path):
     post = make_post(["One", "Two"])
     paths = render.render_post(post, {"a1": item()}, tmp_path / "p", brand="Brand", handle="@me", date_str="1 Jan")
-    assert len(paths) == 5  # 3 slides + generated glossary and sources slides
+    assert len(paths) == 6  # 3 slides + generated glossary, take and sources slides
     assert all(Image.open(p).size == (1080, 1350) for p in paths)
     assert (tmp_path / "p" / "caption.txt").read_text().strip().endswith("#ai #ml")
     assert Post.model_validate_json((tmp_path / "p" / "post.json").read_text()).headline == "Foo launches"
@@ -84,7 +84,7 @@ def test_render_survives_extreme_text(tmp_path):
     post = make_post(["word " * 120, long, "short"], table=table, title="Title " * 40)
     post.slides[0].title = "Cover " * 60
     paths = render.render_post(post, {"a1": item(title="T " * 100)}, tmp_path)
-    assert len(paths) == 5
+    assert len(paths) == 6
 
 
 def test_wrap_breaks_overlong_words():
@@ -113,7 +113,7 @@ def test_draft_retries_then_raises_on_invalid_post(loaded, settings):
 def test_pipeline_end_to_end_and_alternation(store, settings):
     r1 = run_pipeline(settings, store, MockLLM(), fixture=str(FIXTURE))
     assert r1["plan"].kind == "launch" and r1["flags"] == [] and r1["post_id"] == 1
-    assert all(Path(f).exists() for f in r1["files"]) and len(r1["files"]) == 5
+    assert all(Path(f).exists() for f in r1["files"]) and len(r1["files"]) == 6
     r2 = run_pipeline(settings, store, MockLLM(), no_ingest=True)
     assert r2["plan"].kind == "comparison" and r2["post_id"] == 2
     assert store.list_posts()[0]["status"] == "draft"

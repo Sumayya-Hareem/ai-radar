@@ -18,6 +18,7 @@ from ai_radar.llm import MockLLM, ModelBusy
 from ai_radar.util import days_ago_iso
 from conftest import ROOT
 
+DAYS = ("2027-01-05", "2027-01-10")  # a news day and a face-off day
 DAILY = str(ROOT / "data" / "fixtures" / "daily_items.json")
 
 
@@ -93,7 +94,8 @@ def cloud(settings, store, monkeypatch):
     real = cloud_mod.run_daily
     monkeypatch.setattr(cloud_mod, "run_daily", lambda *a, **k: real(*a, **k, fixture=DAILY))
     c = Cloud(settings, store, FakeReview(), lambda: None, "https://img.example/posts", FakeInstagram())
-    c.make_posts(RealLLM(), day="d1")
+    for day in DAYS:
+        c.make_posts(RealLLM(), day=day)
     return c
 
 
@@ -105,7 +107,7 @@ def test_each_post_gets_a_page_with_jpeg_slides(cloud):
     assert [f.name for f in sorted(folder.glob("slide_*"))] == [u.split("/")[-1] for u in page["urls"]]
     assert next(folder.glob("*.jpg")).read_bytes()[:2] == b"\xff\xd8"
     before = cloud.review.last_id
-    cloud.make_posts(RealLLM(), day="d1")  # the second morning run opens no duplicates and sends no second email
+    cloud.make_posts(RealLLM(), day=DAYS[1])  # the second morning run opens no duplicates and sends no second email
     assert cloud.review.opened == 2 and cloud.review.last_id == before
 
 
@@ -115,10 +117,10 @@ def test_a_draft_that_could_not_be_sent_is_sent_next_time_on_the_same_page(setti
     c = Cloud(settings, store, FakeReview(), lambda: None, "https://img.example/posts", FakeInstagram())
     show, c.review.show = c.review.show, lambda *a: 1 / 0
     with pytest.raises(ZeroDivisionError):
-        c.make_posts(RealLLM(), day="d1")
+        c.make_posts(RealLLM(), day=DAYS[0])
     c.review.show = show
-    c.make_posts(RealLLM(), day="d1")
-    assert c.review.opened == 2 and set(c.review.pages) == {1, 2}
+    c.make_posts(RealLLM(), day=DAYS[0])
+    assert c.review.opened == 1 and set(c.review.pages) == {1}
 
 
 def test_nothing_is_posted_without_an_approval(cloud):
@@ -224,7 +226,7 @@ def test_without_instagram_an_approval_posts_nothing_later_either(cloud):
 
 def test_old_posts_expire_and_their_pages_close(cloud):
     cloud.store.conn.execute("UPDATE posts SET created_at = ?", (days_ago_iso(5),))
-    cloud.make_posts(RealLLM(), day="d6")
+    cloud.make_posts(RealLLM(), day="2027-01-11")
     assert {1, 2} <= cloud.review.closed
 
 
@@ -235,7 +237,7 @@ def test_the_demo_writer_is_refused(settings, store):
 
 @pytest.mark.parametrize("text,kind", [
     ("approve", "approve"), (" APPROVED. ", "approve"), ("yes", "approve"), ("approve now", "now"), ("Reject", "reject"),
-    ("no", "reject"), ("Caption:  hi", "caption"), ("rewrite: shorter", "rewrite"), ("rewrite", "unknown"), ("do not approve", "unknown"), ("approve tomorrow", "unknown"), ("", "unknown")])
+    ("no", "reject"), ("Caption:  hi", "caption"), ("rewrite: shorter", "rewrite"), ("Take: I would wait", "take"), ("rewrite", "unknown"), ("do not approve", "unknown"), ("approve tomorrow", "unknown"), ("", "unknown")])
 def test_parse_command(text, kind):
     assert parse_command(text).kind == kind
 
@@ -402,11 +404,11 @@ def test_state_branch_stops_when_the_remote_is_unreachable(tmp_path):
 
 # ---- settings ----------------------------------------------------------------------------------
 def test_blank_settings_mean_default_and_a_key_alone_turns_gemini_on(monkeypatch):
-    for name in ("LLM_PROVIDER", "POSTS_PER_DAY", "BRAND_NAME"):
+    for name in ("LLM_PROVIDER", "POSTING_WEEK", "BRAND_NAME"):
         monkeypatch.setenv(name, "")
     monkeypatch.setenv("GEMINI_API_KEY", "k")
     s = Settings.from_env()
-    assert (s.provider, s.posts_per_day, s.brand_name) == ("gemini", 2, "AI Radar") and s.demo_warning() == ""
+    assert (s.provider, s.posting_week, s.brand_name) == ("gemini", Settings.posting_week, "AI Radar") and s.demo_warning() == ""
     monkeypatch.setenv("LLM_PROVIDER", "mock")
     assert "LLM_PROVIDER is set to mock" in Settings.from_env().demo_warning()
 
@@ -490,3 +492,21 @@ def test_an_approval_sent_before_the_new_version_was_shown_is_not_used(cloud):
     cloud.review.answer(1, "approve")
     cloud.handle_answers()
     assert cloud.instagram.live == [] and "before the new version" in cloud.review.said[-1][1]
+
+
+def test_my_own_take_replaces_the_drafted_one_and_survives_a_rewrite(cloud):
+    cloud.llm, before = Rewriter(), cloud.review.pages[1]
+    cloud.review.answer(1, "approve")
+    cloud.review.answer(1, "take: I would wait\nfor the second version.")
+    cloud.handle_answers()
+    after = cloud.review.pages[1]
+    assert after["rec"]["post"].take == "I would wait for the second version." and after["rec"]["post"].own_take
+    assert not set(after["urls"]) & set(before["urls"]) and len(after["urls"]) == len(before["urls"])
+    assert cloud.instagram.live == []  # the approval was for the earlier slides
+    cloud.review.answer(1, "rewrite: shorter")
+    cloud.handle_answers()
+    post = cloud.review.pages[1]["rec"]["post"]
+    assert post.headline == "Better headline" and post.take == "I would wait for the second version."
+    cloud.review.answer(1, "approve")
+    cloud.handle_answers()
+    assert cloud.instagram.live[0][0] == cloud.review.pages[1]["urls"]
