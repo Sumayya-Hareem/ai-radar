@@ -70,7 +70,7 @@ def _slide_texts(post: Post) -> list[tuple[str, str]]:
     return out
 
 
-_PRESS_RELEASE = re.compile(r"\b(?:releases?d?|launch(?:es|ed)?|announce[sd]?|unveil(?:s|ed)?|introduc(?:es|ed|ing)|debut(?:s|ed)?|rolls? out)\b", re.I)
+_PRESS_RELEASE = re.compile(r"\b(?:releases?d?|launch(?:es|ed)?|announce[sd]?|unveil(?:s|ed)?|introduc(?:es|ed|ing)|debut(?:s|ed)?|drop(?:s|ped)|rolls? out)\b", re.I)
 _OPENER = r"(?:is|are|was|do|does|did|will|would|can|could|should|have|has|had)"
 _YES_NO = re.compile(rf"^(?:[^?]*,\s*)?{_OPENER}\b(?![^?]*\bor\b)", re.I)
 

@@ -216,7 +216,7 @@ def test_the_closing_question_needs_a_real_answer(question, ok):
 
 
 @pytest.mark.parametrize("change,codes", [
-    ({"headline": "Acme releases Zed 2"}, ["headline"]), ({"slides": [{"title": "Acme launches Zed"}] * 3}, ["headline"]),
+    ({"headline": "Acme releases Zed 2"}, ["headline"]), ({"headline": "Acme dropped a new model"}, ["headline"]), ({"slides": [{"title": "Acme launches Zed"}] * 3}, ["headline"]),
     ({"take": "Small teams will win."}, ["take"]), ({"take": "I will wait.", "own_take": True}, []),
     ({"headline": "Your old Zed prompts still work"}, [])])
 def test_press_release_headlines_and_forecasts_are_sent_back(change, codes):
