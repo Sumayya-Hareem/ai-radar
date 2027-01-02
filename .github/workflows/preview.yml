@@ -7,7 +7,7 @@ on:
       slot:
         description: Kind of post
         type: choice
-        options: [news, face-off, quantum]
+        options: [news, face-off]
         default: news
 
 permissions:

@@ -127,10 +127,9 @@ class Store:
         rows = self.conn.execute("SELECT slot FROM posts WHERE day = ? AND slot != '' AND status != 'rejected'", (day,))
         return {r[0] for r in rows}
 
-    def made_recently(self, kind: str, days: float) -> bool:
-        """Counts rejected posts too, so rejecting one does not bring another of the same kind."""
-        return self.conn.execute("SELECT 1 FROM posts WHERE kind = ? AND created_at >= ? LIMIT 1",
-                                 (kind, days_ago_iso(days))).fetchone() is not None
+    def last_used_kinds(self) -> dict[str, int]:
+        """Newest post id per topic: the lowest is the topic that has waited longest."""
+        return {r[0]: r[1] for r in self.conn.execute("SELECT kind, MAX(id) FROM posts GROUP BY kind")}
 
     def recent_themes(self, limit: int = 50) -> list[str]:
         """Background colors of earlier posts, newest first."""

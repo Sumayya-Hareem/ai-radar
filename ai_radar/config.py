@@ -22,7 +22,7 @@ def _load_dotenv(path: Path) -> None:
 
 
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
-SLOTS = ("news", "face-off", "quantum")  # what a posting day can hold
+SLOTS = ("news", "face-off")  # "news" takes turns between the topics in compare.ROTATION
 
 
 def parse_week(text: str) -> dict[str, str]:
@@ -53,8 +53,6 @@ class Settings:
     # Pipeline behaviour
     posting_week: str = "tue:news, thu:news, sat:news, sun:face-off"  # other days only collect news
     lookback_days: int = 3  # a story must be this fresh to lead a post, and covers the longest gap between them
-    quantum_every_days: int = 28  # a big quantum story may take a news day, at most this often
-    quantum_min_score: int = 8
     face_off_days: int = 7  # the weekly face-off may start from any launch of the past week
     compare_window_days: int = 45  # how far back to look for same-purpose tools
     expire_days: int = 2  # unapproved posts older than this are dropped as stale news

@@ -33,7 +33,7 @@ class State(TypedDict, total=False):
     no_ingest: bool
     no_triage: bool
     read_articles: bool  # fetch the full text of the chosen stories before drafting
-    slot: str  # daily run only: "news", "face-off" or "quantum"
+    slot: str  # daily run only: "news" or "face-off"
     collect_only: bool  # no post is planned today, so stop once the news is sorted
     day: str
     new_items: int
@@ -71,15 +71,14 @@ def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
         covered = store.recent_leads(settings.compare_window_days)
         thin: set[str] = set()  # stories we only have a headline for: never write a post from those
         refused = set(state.get("not_comparable") or [])
-        quantum_due = (state["slot"] == "news"
-                       and not store.made_recently("quantum", settings.quantum_every_days))
+        last_used = store.last_used_kinds()
         for _ in range(8):
             plan = None
             if state["slot"] != "face-off" or len(refused) < FACE_OFF_TRIES:
                 plan = compare.plan_slot(state["slot"], pairs, covered, settings, skip=thin, not_comparable=refused,
-                                         quantum_due=quantum_due)
+                                         last_used=last_used)
             if plan is None and state["slot"] == "face-off":  # no fair match this week, so use the day for news
-                plan = compare.plan_slot("news", pairs, covered, settings, skip=thin)
+                plan = compare.plan_slot("news", pairs, covered, settings, skip=thin, last_used=last_used)
             if plan is None:
                 break
             if state.get("read_articles"):
