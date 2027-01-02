@@ -51,6 +51,12 @@ def test_publication_date_numbers_are_grounded():
     assert verify.verify_post(make_post(["Announced on 10 Dec"]), [item()]) == []
 
 
+def test_tokens_are_not_reported_as_words():
+    flags = verify.verify_post(make_post(["A 200K-word memory"]), [item()])
+    assert [f.code for f in flags] == ["unit"]
+    assert verify.verify_post(make_post(["A 200K token memory"]), [item()]) == []
+
+
 def test_tone_flags():
     flags = verify.verify_post(make_post(["A game-changing release", "Looks great 🚀"]), [item()])
     assert [f.code for f in flags] == ["tone", "tone"] and all(f.revisable for f in flags)

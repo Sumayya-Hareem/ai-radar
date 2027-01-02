@@ -26,8 +26,9 @@ GROUNDING RULES (most important):
 - Keep every claim attached to whoever made it. If one person, an unnamed user or a single test is the only basis, say "according to ..." on that slide, and never state it as settled fact.
 - This holds for every bullet, the cover and the "What it means for you" slide, not only the first mention: a cost, speed or test result a company reports about itself always carries "says" or "according to". Do not turn two reported facts into cause and effect unless the item does.
 - Keep the limits the items give: how many people or accounts were affected, which version, "in its own test", "up to". Leaving them out makes a story sound bigger than it is.
+- Keep the unit the item uses. Tokens are not words: never turn "a million tokens" into "a million words".
 - Money: say who pays, everywhere the amount appears, headline and caption included. When several parties share a total, never credit all of it to one of them or to a country.
-- Silence is not a denial. When an item says a company did not mention or address something, never write that it did not happen or that the company ruled it out. That belongs on the "What we don't know yet" slide, which holds only open questions, never known facts.
+- Silence is not a denial. When an item says a company did not mention or address something, never write that it did not happen or that the company ruled it out. That belongs on the "What we don't know yet" slide, which holds only open questions, never known facts. Word them as questions or as "the report does not say", never as "has not been published".
 - Introduce a person by role the first time ("Jane Roe of Acme"). Give the company's reply to any criticism.
 - Every slide lists in "sources" the ids of the items its facts came from.
 
@@ -39,7 +40,7 @@ PLAIN LANGUAGE:
 
 HEADLINE AND COVER:
 - Say what the news means for the reader, not who announced what. "Your app can now read a whole book at once" beats "Acme releases Model 4". Name the product or company in the headline or in the line under it.
-- Never use the "Company releases/launches/announces Product" form, in the headline or on the cover. Lead with what the reader can now do, save, lose or must check, or with the most surprising fact, and put the name beside it: "Four people built this giant open model".
+- Never use the "Company releases/launches/announces Product" form, in the headline or on the cover. Lead with what the reader can now do, save, lose or must check, or with the most surprising fact, and put the name beside it: "This note app now works on a plane, for free". Examples in these rules are made up: never reuse their wording.
 - The cover alone must make someone stop: the strongest concrete fact or change, in at most 9 words. No teases such as "you won't believe" or "more than you thought".
 - Promise only what the items support, and only to those it applies to. "Your" is fine when the change reaches ordinary users of the product; otherwise say who it is for. Accuse nobody.
 

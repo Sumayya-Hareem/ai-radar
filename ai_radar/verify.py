@@ -134,6 +134,12 @@ def verify_post(post: Post, evidence: list[Item]) -> list[Flag]:
         if EMOJI.search(text):
             flags.append(Flag("tone", f"{where}: remove emojis; keep the tone professional.", True))
 
+    if re.search(r"\btokens?\b", " ".join(f"{i.title} {i.summary}" for i in evidence), re.I):
+        for where, text in _slide_texts(post):
+            m = re.search(r"\d[\d,.]*[\s-]?(?:[km]|thousand|million|billion)?[\s-]words?\b", text, re.I)
+            if m:
+                flags.append(Flag("unit", f"{where}: '{m.group(0)}' should be in tokens, as the source says. "
+                                          "Tokens are not words.", True))
     flags += plain_language_flags(post) + engagement_flags(post)
 
     used = post.all_source_ids()
