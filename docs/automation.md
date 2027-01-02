@@ -3,8 +3,8 @@
 GitHub does the work. You approve from Gmail, by replying to an email.
 
 1. **Four mornings a week, from 07:13 (Pakistan time),** GitHub makes one post and emails you the draft, with the slides,
-   caption and source links. Tuesday, Thursday and Saturday are AI news for people who build things. Sunday is the weekly
-   tool face-off. Other mornings only collect news. GitHub can start late, so it tries again every half hour until 10:43.
+   caption and source links. Tuesday, Thursday and Saturday take turns between the topics below. Sunday is the weekly tool
+   face-off. Other mornings only collect news. GitHub can start late, so it tries again every half hour until 10:43.
 2. **You reply to that email:** `approve`, `reject`, `caption: your new text`, `take: your own opinion`, or
    `rewrite: what to change`, such as `rewrite: say this affected only some accounts`. Only an exact answer from the
    repository owner counts. Anything else changes nothing.
@@ -35,9 +35,8 @@ To try the emails, run **Send a practice email** and reply to it. A practice rep
 
 ## What it picks
 
-- **News days:** something that changes what people can build with AI, what it costs, what breaks or what is safe.
-  Funding rounds, lawsuits and lab papers are left out.
-- **Quantum:** only a big story, in place of a normal news post, and at most once every four weeks.
+- **News days** take turns: the top AI story, a new model, a big company's news, and quantum. The topic that has waited
+  longest goes first. If it has no strong, fresh story, the next one takes the day.
 - **Face-off:** two to four tools for the same job, from the last 45 days of news. If no fair comparison is possible, that
   Sunday gets a news post instead.
 - A day with nothing strong enough has no post.

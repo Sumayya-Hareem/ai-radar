@@ -71,8 +71,8 @@ python -m ai_radar daily --provider mock --fixture data/fixtures/daily_items.jso
 ```
 
 It makes one post on the days in `POSTING_WEEK` (default `tue:news, thu:news, sat:news, sun:face-off`) and only collects
-news on the others. News posts are for **people who build things with AI**; the **tool face-off** is the weekly series. A big
-quantum story may take a news day, at most every four weeks. Every post carries one line of opinion, which you can replace.
+news on the others. News days take turns between the **top AI story, new models, big company
+news and quantum**; the **tool face-off** is the weekly series. Every post carries one line of opinion, which you can replace.
 
 - **No repeats:** a story already covered is skipped, even when another site reports it under a different title.
 - **No filler:** a day with nothing strong enough has no post, and a story with only a headline to go on is never used.
@@ -84,7 +84,7 @@ quantum story may take a news day, at most every four weeks. Every post carries 
 ### Commands
 
 ```
-python -m ai_radar daily [--slot news|face-off|quantum] [--fixture PATH] [--no-ingest] [--provider P]
+python -m ai_radar daily [--slot news|face-off] [--fixture PATH] [--no-ingest] [--provider P]
 python -m ai_radar run [--mode auto|launch|comparison] [--fixture PATH] [--no-ingest] [--provider P]
 python -m ai_radar posts [--status flagged]
 python -m ai_radar approve 3 | reject 3
