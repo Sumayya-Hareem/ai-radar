@@ -6,7 +6,7 @@ import sqlite3
 import pytest
 
 from ai_radar import verify
-from ai_radar.compare import Plan, Story, plan_slot, same_story
+from ai_radar.compare import ROTATION, Plan, Story, plan_slot, same_story
 from ai_radar.config import parse_week
 from ai_radar.daily import run_daily, slot_for
 from ai_radar.db import Store
@@ -20,10 +20,10 @@ from conftest import ROOT
 DAILY = str(ROOT / "data" / "fixtures" / "daily_items.json")
 
 
-def story(i, title, age=0.2, score=8, category="other", product="", purpose="", topic="ai", builders=None):
+def story(i, title, age=0.2, score=8, category="other", product="", purpose="", topic="ai"):
     return (Item(id=i, source="S", title=title, url=f"https://x.example/{i}", published=days_ago_iso(age)),
             Triage(item_id=i, is_ai=topic == "ai", topic=topic, category=category, product=product,
-                   purpose=purpose, score=score, for_builders=builders))
+                   purpose=purpose, score=score))
 
 
 TUE, WED, SUN = "2027-01-05", "2027-01-06", "2027-01-10"
@@ -38,7 +38,7 @@ def test_the_week_has_one_post_on_each_of_four_days(store, settings):
     assert [slot_for(d, settings.posting_week) for d in week] == ["", "news", "", "news", "", "news", "face-off"]
     assert list(run(settings, store, TUE)) == ["news"] and list(run(settings, store, SUN)) == ["face-off"]
     news, face_off = reversed(store.list_posts())
-    assert news["kind"] in ("news", "model", "quantum") and face_off["kind"] == "comparison"
+    assert news["kind"] in ROTATION and face_off["kind"] == "comparison"
     assert news["flags"] == face_off["flags"] == [] and news["post"].take
 
 
@@ -75,39 +75,32 @@ def test_quiet_day_makes_no_filler(store, settings):
     assert not store.list_posts() and all("no post today" in r["message"] for r in out["results"].values())
 
 
-def test_news_is_fresh_and_in_the_lane(settings):
-    pairs = [story("old", "Older giant launch", age=3.5, score=10, builders=True),
-             story("q", "Qubit record", score=10, topic="quantum"),
-             story("money", "Startup raises billions", score=10, category="business", builders=False),
-             story("new", "Acme cuts its API price", score=7, category="business", builders=True)]
-    assert plan_slot("news", pairs, [], settings).lead.item.id == "new"
-    assert plan_slot("news", pairs[:3], [], settings) is None
-    assert plan_slot("quantum", pairs, [], settings).kind == "quantum"
+def test_news_days_take_turns_between_all_topics(store, settings):
+    pairs = [story("n", "Court rules on AI art", score=9), story("m", "Zed 2 is out", category="model_launch"),
+             story("c", "Microsoft raises Copilot price", category="business"), story("q", "Qubit record set", topic="quantum"),
+             story("n2", "Schools test AI tutors", score=7)]
+    store.upsert_items([i for i, _ in pairs])
+    for _, t in pairs:
+        store.save_triage(t)
+    for day in range(5):
+        run_daily(settings, store, MockLLM(), no_ingest=True, day=f"d{day}", slot="news")
+    assert [p["kind"] for p in reversed(store.list_posts())] == ["news", "model", "company", "quantum", "news"]
 
 
-def test_big_quantum_news_takes_a_news_day_about_once_a_month(store, settings):
-    def feed(*stories):
-        store.upsert_items([i for i, _ in stories])
-        for _, t in stories:
-            store.save_triage(t)
-
-    feed(story("m", "Zed 2 is out", category="model_launch", score=9), story("m2", "Acme app adds offline mode", category="tool_launch"),
-         story("small", "Qubit startup raises money", topic="quantum", score=7))
-    def kind(day):
-        run_daily(settings, store, MockLLM(), no_ingest=True, day=day, slot="news")
-        return store.list_posts()[0]["kind"]
-
-    assert kind("d1") == "model"  # the quantum story is too small
-    feed(story("big", "Qubit machine beats its own errors", topic="quantum"), story("big2", "Atom network links two cities", topic="quantum"))
-    assert kind("d2") == "quantum" and kind("d3") == "news"
-    store.conn.execute("UPDATE posts SET created_at = ?", (days_ago_iso(29),))
-    assert kind("d4") == "quantum"
+def test_a_topic_without_a_fresh_strong_story_gives_up_its_turn(settings):
+    pairs = [story("old", "Older giant launch", age=3.5, score=10, category="model_launch"),
+             story("weak", "Qubit paper", score=4, topic="quantum"), story("new", "Schools test AI tutors", score=7)]
+    plan = plan_slot("news", pairs, [], settings, last_used={"news": 9})
+    assert (plan.kind, plan.lead.item.id) == ("news", "new")
+    assert plan_slot("news", pairs[:2], [], settings) is None
 
 
-def test_stories_judged_before_the_lane_existed_count_if_they_are_launches(settings):
-    pairs = [story("b", "Acme hires a boss", category="business"), story("m", "Zed 2 is out", category="model_launch", score=7)]
-    plan = plan_slot("news", pairs, [], settings)
-    assert (plan.lead.item.id, plan.kind) == ("m", "model")
+def test_company_topic_needs_a_big_company(settings):
+    used = {"news": 3, "model": 2}
+    small = story("s", "Tiny startup raises money", category="business", score=9)
+    big = story("b", "Microsoft raises Copilot price", category="business")
+    assert plan_slot("news", [small], [], settings, last_used=used).kind == "news"
+    assert plan_slot("news", [small, big], [], settings, last_used=used).lead.item.id == "b"
 
 
 @pytest.mark.parametrize("a,b,same", [
@@ -161,7 +154,7 @@ def test_unexplained_jargon_and_long_points_are_flagged():
 
 def test_a_headline_without_a_readable_article_is_never_posted(store, settings, monkeypatch):
     monkeypatch.setattr("ai_radar.graph.article.fetch_text", lambda url: "" if "rumour" in url else "Real reporting. " * 20)
-    pairs = [story("rumour", "Shocking claim about an AI lab", score=10, builders=True), story("solid", "Acme opens an AI lab", score=7, builders=True)]
+    pairs = [story("rumour", "Shocking claim about an AI lab", score=10), story("solid", "Acme opens an AI lab", score=7)]
     store.upsert_items([i for i, _ in pairs])
     for _, t in pairs:
         store.save_triage(t)
