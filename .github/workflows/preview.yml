@@ -1,0 +1,36 @@
+name: Try a draft without posting
+
+# Writes one draft from today's real news and prints it in the log. Saves nothing, emails nothing, posts nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: Kind of post
+        type: choice
+        options: [news, face-off, quantum]
+        default: news
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-run.txt
+      - run: pip install -q -r requirements-run.txt
+      - run: python -m ai_radar cloud preview --slot "$SLOT"
+        env:
+          SLOT: ${{ inputs.slot }}
+          TZ: Asia/Karachi
+          GITHUB_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}

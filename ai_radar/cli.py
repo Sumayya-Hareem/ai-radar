@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import sys
@@ -12,7 +13,7 @@ import requests
 from . import ingest
 from .cloud import Cloud
 from .cloud_state import StateBranch
-from .config import Settings
+from .config import SLOTS, Settings
 from .daily import run_daily
 from .db import STATUSES, Store
 from .github_review import GitHubReview
@@ -49,14 +50,13 @@ def cmd_run(args) -> int:
 
 def cmd_daily(args) -> int:
     settings = _settings(args)
-    if args.posts:
-        settings.posts_per_day = args.posts
     try:
         llm = make_llm(settings)
     except LLMError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    out = run_daily(settings, Store(settings.db_path), llm, fixture=args.fixture, no_ingest=args.no_ingest)
+    out = run_daily(settings, Store(settings.db_path), llm, fixture=args.fixture, no_ingest=args.no_ingest,
+                    slot=args.slot)
     print(f"{out['day']}  provider={llm.name}")
     if out["expired"]:
         print(f"dropped {out['expired']} old unapproved post(s)")
@@ -85,6 +85,21 @@ def _instagram() -> Instagram | None:
     return Instagram(token, os.environ.get("INSTAGRAM_USERNAME", "")) if token else None
 
 
+def _preview(settings: Settings, slot: str) -> int:
+    """Try the writing on today's real news. Nothing is saved, sent or posted."""
+    store = Store(settings.db_path)
+    out = run_daily(settings, store, make_llm(settings), day="preview", slot=slot)
+    (r,) = out["results"].values()
+    print(r.get("message"))
+    if not r.get("post_id"):
+        return 1
+    post = r["post"]
+    items = store.get_items([r["plan"].lead.item.id, *post.all_source_ids()])
+    print("PREVIEW " + json.dumps({"post": post.model_dump(), "flags": r["flags"],
+                                   "items": [i.model_dump() for i in items.values()]}))
+    return 0
+
+
 def cmd_cloud(args) -> int:
     """Used by the GitHub workflows. See docs/automation.md."""
     if args.action == "check":
@@ -105,9 +120,11 @@ def cmd_cloud(args) -> int:
     state.load()
     settings = _settings(args)
     settings.db_path, settings.out_dir = state.folder / "radar.db", state.folder / "posts"
+    if args.action == "preview":
+        return _preview(settings, args.slot)
     cloud = Cloud(settings, Store(settings.db_path), GitHubReview(repo, os.environ["GITHUB_TOKEN"]), state.save,
                   f"https://raw.githubusercontent.com/{repo}/{state.branch}/posts", _instagram(),
-                  float(os.environ.get("POST_GAP_HOURS") or 4))
+                  float(os.environ.get("POST_GAP_HOURS") or Cloud.gap_hours))
     if args.action == "answers":
         if settings.provider != "mock":
             cloud.llm = make_llm(settings)
@@ -193,15 +210,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--provider", choices=["mock", "gemini", "ollama"], help="override LLM_PROVIDER")
     p.set_defaults(fn=cmd_run)
 
-    p = sub.add_parser("daily", help="make today's posts: the top AI story plus rotating topics")
-    p.add_argument("--posts", type=int, choices=range(1, 6), help="override POSTS_PER_DAY")
+    p = sub.add_parser("daily", help="collect the news and, on a posting day, make the post")
+    p.add_argument("--slot", choices=SLOTS, help="make this kind of post today, whatever POSTING_WEEK says")
     p.add_argument("--fixture", help="use offline demo data (e.g. data/fixtures/daily_items.json)")
     p.add_argument("--no-ingest", action="store_true", help="skip fetching; use what is already stored")
     p.add_argument("--provider", choices=["mock", "gemini", "ollama"], help="override LLM_PROVIDER")
     p.set_defaults(fn=cmd_daily)
 
     p = sub.add_parser("cloud", help="used by the GitHub workflows: make posts, read answers, check Instagram")
-    p.add_argument("action", choices=["make", "answers", "check", "practice"])
+    p.add_argument("action", choices=["make", "answers", "check", "practice", "preview"])
+    p.add_argument("--slot", choices=SLOTS, default="news", help="for preview: the kind of post")
     p.set_defaults(fn=cmd_cloud)
 
     p = sub.add_parser("posts", help="list generated posts")
