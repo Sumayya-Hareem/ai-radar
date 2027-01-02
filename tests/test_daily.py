@@ -215,6 +215,15 @@ def test_the_closing_question_needs_a_real_answer(question, ok):
     assert ([f.code for f in verify.engagement_flags(post)] == []) is ok
 
 
+@pytest.mark.parametrize("change,codes", [
+    ({"headline": "Acme releases Zed 2"}, ["headline"]), ({"slides": [{"title": "Acme launches Zed"}] * 3}, ["headline"]),
+    ({"take": "Small teams will win."}, ["take"]), ({"take": "I will wait.", "own_take": True}, []),
+    ({"headline": "Your old Zed prompts still work"}, [])])
+def test_press_release_headlines_and_forecasts_are_sent_back(change, codes):
+    post = dict(kind="news", headline="H", take="Wait a week.", caption="What now?", slides=[{"title": "t"}] * 3) | change
+    assert [f.code for f in verify.engagement_flags(Post(**post))] == codes
+
+
 def test_a_missing_opinion_is_flagged():
     post = Post(kind="news", headline="H", caption="What now?", slides=[{"title": "t"}] * 3)
     assert [f.code for f in verify.engagement_flags(post)] == ["take"]

@@ -70,6 +70,7 @@ def _slide_texts(post: Post) -> list[tuple[str, str]]:
     return out
 
 
+_PRESS_RELEASE = re.compile(r"\b(?:releases?d?|launch(?:es|ed)?|announce[sd]?|unveil(?:s|ed)?|introduc(?:es|ed|ing)|debut(?:s|ed)?|rolls? out)\b", re.I)
 _OPENER = r"(?:is|are|was|do|does|did|will|would|can|could|should|have|has|had)"
 _YES_NO = re.compile(rf"^(?:[^?]*,\s*)?{_OPENER}\b(?![^?]*\bor\b)", re.I)
 
@@ -89,6 +90,12 @@ def engagement_flags(post: Post) -> list[Flag]:
     elif _YES_NO.match(question):
         flags.append(Flag("question", f"The closing question can be answered with yes or no: '{question}' "
                                       "Start it with what, which, how, where or why.", True))
+    for where, title in (("headline", post.headline), ("cover", post.slides[0].title)):
+        if _PRESS_RELEASE.search(title):
+            flags.append(Flag("headline", f"The {where} reads like a press release: '{title}' "
+                                          "Say what it means for the reader, or lead with the strongest fact.", True))
+    if not post.own_take and re.search(r"\bwill\b|'ll\b", post.take, re.I):
+        flags.append(Flag("take", f"The take is a forecast: '{post.take}' Give advice or a judgement about today.", True))
     if not post.take.strip():
         flags.append(Flag("take", "The 'take' is missing. Add one line of opinion.", True))
     return flags

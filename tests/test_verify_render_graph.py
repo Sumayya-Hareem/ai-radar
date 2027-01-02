@@ -20,7 +20,7 @@ def item(i="a1", title="Acme releases Foo", summary="Foo has a 200K token window
 
 def make_post(bullets, caption="Plain caption. Which one fits you?", sources=("a1",), table=None, title="What's new"):
     return Post.model_validate({
-        "kind": "launch", "headline": "Foo launches", "caption": caption, "hashtags": ["ai", "#ml"], "take": "I would wait a week.",
+        "kind": "launch", "headline": "Foo is out", "caption": caption, "hashtags": ["ai", "#ml"], "take": "I would wait a week.",
         "source_item_ids": list(sources),
         "glossary": [{"term": "Token", "meaning": "A small chunk of text."},
                      {"term": "Context window", "meaning": "How much text it can keep in mind."},
@@ -75,7 +75,7 @@ def test_render_writes_slides_caption_and_json(tmp_path):
     assert len(paths) == 6  # 3 slides + generated glossary, take and sources slides
     assert all(Image.open(p).size == (1080, 1350) for p in paths)
     assert (tmp_path / "p" / "caption.txt").read_text().strip().endswith("#ai #ml")
-    assert Post.model_validate_json((tmp_path / "p" / "post.json").read_text()).headline == "Foo launches"
+    assert Post.model_validate_json((tmp_path / "p" / "post.json").read_text()).headline == "Foo is out"
 
 
 def test_render_survives_extreme_text(tmp_path):

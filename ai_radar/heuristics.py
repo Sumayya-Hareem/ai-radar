@@ -221,8 +221,10 @@ def _hashtags(purpose: str) -> list[str]:
 
 def _launch(lead: dict, ids: list[str]) -> dict:
     sents = split_sentences(lead["summary"]) or [lead["title"]]
+    hook = _clip(f"What's new in {lead['product']}" if lead.get("product") else
+                 "What's new today" if _LAUNCH.search(lead["title"]) else lead["title"], 70)
     slides = [
-        {"title": _clip(lead["title"], 70), "sources": [lead["id"]],
+        {"title": hook, "sources": [lead["id"]],
          "bullets": [" · ".join(x for x in (lead.get("product"),
                                             _CAT_LABEL.get(lead.get("category", "other")), lead["source"]) if x)]},
         {"title": "What happened?", "bullets": [_clip(s, 180) for s in sents[:3]], "sources": [lead["id"]]},
@@ -236,7 +238,7 @@ def _launch(lead: dict, ids: list[str]) -> dict:
                  f"Use case: {lead['purpose']}" if lead.get("purpose") else ""]
         slides.append({"title": "At a glance", "bullets": [f for f in facts if f], "sources": [lead["id"]]})
     return {
-        "kind": "news", "headline": _clip(lead["title"], 70), "slides": slides,
+        "kind": "news", "headline": hook, "slides": slides,
         "caption": f"{lead['title']}. {_clip(lead.get('one_liner') or sents[0], 300)} "
                    "Sources are listed on the final slide. What do you make of this one?",
         "hashtags": _hashtags(lead.get("purpose", "")), "source_item_ids": ids,
