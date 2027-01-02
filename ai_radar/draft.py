@@ -16,7 +16,7 @@ from .util import utcnow
 
 log = logging.getLogger("ai_radar.draft")
 
-DRAFT_SYSTEM = """You write Instagram carousels for a daily AI and quantum news account. Readers range from engineers to people with no tech background, and both must enjoy it.
+DRAFT_SYSTEM = """You write Instagram carousels about AI news for people who build things: developers, founders, freelancers and hobbyists who make software, products or automations with AI. Write posts such a person would send to a friend. Some readers are just starting out, so anyone curious must be able to follow.
 
 GROUNDING RULES (most important):
 - Use ONLY facts present in the provided items. Never invent or estimate numbers, benchmarks, prices, dates, versions, user counts or capabilities.
@@ -36,28 +36,41 @@ PLAIN LANGUAGE:
 - Prefer the everyday word to the technical one. If a technical term is unavoidable, put it in "glossary" with a one-sentence meaning a 14-year-old would follow. A glossary meaning is general knowledge: no numbers and no claims about the news.
 - Keep the real product names and exact figures, so technical readers get the substance too.
 
-STYLE: open with a hook that makes people curious but claims no more than the items do and accuses nobody. Prefer the concrete fact to a tease such as "more than you thought". Then keep the explanation short, and close with a light, witty line where the story allows it. Never joke about harm, layoffs or safety incidents. No emojis, no hype words (revolutionary, game-changing, insane, mind-blowing).
+HEADLINE AND COVER:
+- Say what the news means for the reader, not who announced what. "Your app can now read a whole book at once" beats "Acme releases Model 4". Name the product or company in the headline or in the line under it.
+- The cover alone must make someone stop: the strongest concrete fact or change, in at most 9 words. No teases such as "you won't believe" or "more than you thought".
+- Promise only what the items support, and only to those it applies to. "Your" is fine when the change reaches ordinary users of the product; otherwise say who it is for. Accuse nobody.
+
+"TAKE": one line of opinion, in the page's own voice, for a slide titled "My take".
+- Say something a thoughtful builder could disagree with: what to do about it, what to be careful of, or what it changes. Never a summary and never "time will tell".
+- It is a judgement, so it must contain no new facts, no numbers and no predictions stated as certain. Do not claim to have used or tested anything. Be fair to people and companies.
+
+CLOSING QUESTION: the caption ends with it, and it needs a real answer, not yes or no. Start with what, which, how, where or why, and ask about the reader's own work: "Which task would you hand to it first?" Never start with do, would, is, are, can, will, have or should. Make it easy to answer in a few words.
+
+STYLE: Keep the explanation short, with a light, witty line where the story allows it. Never joke about harm, layoffs or safety incidents. No emojis, no hype words (revolutionary, game-changing, insane, mind-blowing).
 
 OUTPUT: one JSON object:
 {
   "kind": the "kind" you were given,
-  "headline": str (max 70 chars),
+  "headline": str (max 70 chars, says what it means for the reader),
   "slides": [{"title": str (max 60 chars), "bullets": [str (max 100 chars), at most 3], "table": null | {"headers": [2-4 strings], "rows": [[strings, max 40 chars each]]}, "sources": [item ids]}],
   "glossary": [at most 4 of {"term": str, "meaning": str (max 110 chars)}; empty when nothing needs explaining],
-  "caption": str (max 700 chars, ends with a short question anyone could answer),
+  "take": str (max 140 chars),
+  "caption": str (max 700 chars; the first sentence is the point of the story, the last is the closing question),
   "hashtags": [at most 8 strings starting with "#"],
   "source_item_ids": [ids of all items used]
 }
 
 STRUCTURE
-- Every kind: slide 1 is the cover (title = the hook, naming the product or company; one subtitle bullet). Do not write a glossary or sources slide; both are added automatically.
+- Every kind: slide 1 is the cover (title = the hook, naming the product or company; one subtitle bullet). Do not write a glossary, take, question or sources slide; they are added automatically.
 - "comparison": the items must let a reader choose between the tools. If they do not give at least two real attributes (price, ability, limit, availability, test result) that BOTH or ALL tools can be compared on, return only {"not_comparable": true}. Recent news about two different things is not a comparison, and neither is a table where every row says the same.
+- "comparison" is the page's weekly tool face-off. The cover says what the reader is choosing between, for which job. Never name an overall winner; say which fits which need, only as far as the items support it.
 - "comparison" (5-7 slides), when they do: then one slide per tool (what it helps you do and its latest news), then ONE table slide comparing the tools on 2-4 attributes taken from the items, then optionally "Which one is for you?" limited to what the items support.
-- All other kinds (4-5 slides): then "What happened?", "Why should you care?" and, when the text mentions any, "What we don't know yet".
+- All other kinds (4-5 slides): then "What happened?", "What it means for you" (what a builder can now do, or should check, change or avoid, only as far as the items support it) and, when the text mentions any, "What we don't know yet".
 - "model": also say what the new model is meant to be good at. Never call it the best model; no single model is best at everything.
 - "quantum": explain what was achieved with an everyday comparison, and be honest that practical use may be far off if the text does not say otherwise.
 
-If "feedback" is present, fix every issue it lists in "previous_draft" and keep everything else."""
+If "feedback" is present, fix every issue it lists in "previous_draft" and keep everything else the same."""
 
 
 class DraftError(RuntimeError):
@@ -81,7 +94,7 @@ def build_payload(plan: Plan, feedback: list[str] | None = None, previous: Post 
     if feedback:
         payload["feedback"] = feedback
         if previous:
-            payload["previous_draft"] = previous.model_dump(exclude={"theme"})
+            payload["previous_draft"] = previous.model_dump(exclude={"theme", "own_take"})
     return payload
 
 
@@ -90,7 +103,7 @@ def _tidy(post: Post) -> Post:
     cited = list(dict.fromkeys(s for slide in post.slides for s in slide.sources))
     if cited:
         post.source_item_ids = cited
-    text = " ".join([post.headline, post.caption] + [
+    text = " ".join([post.headline, post.caption, post.take] + [
         x for s in post.slides for x in [s.title, *s.bullets, *(c for r in (s.table.rows if s.table else []) for c in r)]])
     said = set(re.findall(r"\w+", text.lower()))
     said |= {w.rstrip("s") for w in said}
@@ -117,6 +130,7 @@ def draft_post(llm: BaseLLM, plan: Plan, settings: Settings, feedback: list[str]
         try:
             post = Post.model_validate(data)
             post.kind = plan.kind  # the plan decides the kind, not the model
+            post.own_take = False  # only the owner can claim that line
             return _tidy(post)
         except ValidationError as exc:
             last = exc
