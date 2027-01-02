@@ -18,7 +18,7 @@ from ai_radar.llm import MockLLM, ModelBusy
 from ai_radar.util import days_ago_iso
 from conftest import ROOT
 
-DAYS = ("2027-01-05", "2027-01-10")  # a news day and a face-off day
+DAY = "2027-01-05"
 DAILY = str(ROOT / "data" / "fixtures" / "daily_items.json")
 
 
@@ -94,8 +94,7 @@ def cloud(settings, store, monkeypatch):
     real = cloud_mod.run_daily
     monkeypatch.setattr(cloud_mod, "run_daily", lambda *a, **k: real(*a, **k, fixture=DAILY))
     c = Cloud(settings, store, FakeReview(), lambda: None, "https://img.example/posts", FakeInstagram())
-    for day in DAYS:
-        c.make_posts(RealLLM(), day=day)
+    c.make_posts(RealLLM(), day=DAY)
     return c
 
 
@@ -107,7 +106,7 @@ def test_each_post_gets_a_page_with_jpeg_slides(cloud):
     assert [f.name for f in sorted(folder.glob("slide_*"))] == [u.split("/")[-1] for u in page["urls"]]
     assert next(folder.glob("*.jpg")).read_bytes()[:2] == b"\xff\xd8"
     before = cloud.review.last_id
-    cloud.make_posts(RealLLM(), day=DAYS[1])  # the second morning run opens no duplicates and sends no second email
+    cloud.make_posts(RealLLM(), day=DAY)  # the second morning run opens no duplicates and sends no second email
     assert cloud.review.opened == 2 and cloud.review.last_id == before
 
 
@@ -117,10 +116,10 @@ def test_a_draft_that_could_not_be_sent_is_sent_next_time_on_the_same_page(setti
     c = Cloud(settings, store, FakeReview(), lambda: None, "https://img.example/posts", FakeInstagram())
     show, c.review.show = c.review.show, lambda *a: 1 / 0
     with pytest.raises(ZeroDivisionError):
-        c.make_posts(RealLLM(), day=DAYS[0])
+        c.make_posts(RealLLM(), day=DAY)
     c.review.show = show
-    c.make_posts(RealLLM(), day=DAYS[0])
-    assert c.review.opened == 1 and set(c.review.pages) == {1}
+    c.make_posts(RealLLM(), day=DAY)
+    assert c.review.opened == 2 and set(c.review.pages) == {1, 2}
 
 
 def test_nothing_is_posted_without_an_approval(cloud):
@@ -404,11 +403,11 @@ def test_state_branch_stops_when_the_remote_is_unreachable(tmp_path):
 
 # ---- settings ----------------------------------------------------------------------------------
 def test_blank_settings_mean_default_and_a_key_alone_turns_gemini_on(monkeypatch):
-    for name in ("LLM_PROVIDER", "POSTING_WEEK", "BRAND_NAME"):
+    for name in ("LLM_PROVIDER", "POSTS_PER_DAY", "BRAND_NAME"):
         monkeypatch.setenv(name, "")
     monkeypatch.setenv("GEMINI_API_KEY", "k")
     s = Settings.from_env()
-    assert (s.provider, s.posting_week, s.brand_name) == ("gemini", Settings.posting_week, "AI Radar") and s.demo_warning() == ""
+    assert (s.provider, s.posts_per_day, s.brand_name) == ("gemini", Settings.posts_per_day, "AI Radar") and s.demo_warning() == ""
     monkeypatch.setenv("LLM_PROVIDER", "mock")
     assert "LLM_PROVIDER is set to mock" in Settings.from_env().demo_warning()
 

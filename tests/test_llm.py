@@ -146,9 +146,9 @@ def test_all_models_down_ends_the_daily_run_calmly_and_loses_nothing(monkeypatch
     asked = _models(monkeypatch, lambda m: llm.requests.ReadTimeout("slow"))
     settings.triage_batch = 2
     out = run_daily(settings, store, GeminiLLM("k", "a", fallbacks=("b",)), fixture=str(FIXTURE), day="2027-01-05")
-    assert list(out["results"]) == ["news"] and "did not answer" in out["results"]["news"]["message"]
+    assert list(out["results"]) == ["top"] and "did not answer" in out["results"]["top"]["message"]
     assert len(asked) == 6  # one round of tries, not one per batch
-    assert run_daily(settings, store, MockLLM(), no_ingest=True, day="2027-01-05")["results"]["news"]["post_id"]
+    assert run_daily(settings, store, MockLLM(), no_ingest=True, day="2027-01-05")["results"]["top"]["post_id"]
 
 
 def test_a_failed_revision_keeps_the_flagged_draft(store, settings):

@@ -7,8 +7,7 @@ import pytest
 
 from ai_radar import verify
 from ai_radar.compare import ROTATION, Plan, Story, plan_slot, same_story
-from ai_radar.config import parse_week
-from ai_radar.daily import run_daily, slot_for
+from ai_radar.daily import run_daily, slots_for
 from ai_radar.db import Store
 from ai_radar.draft import draft_post
 from ai_radar.heuristics import looks_relevant
@@ -26,81 +25,91 @@ def story(i, title, age=0.2, score=8, category="other", product="", purpose="", 
                    purpose=purpose, score=score))
 
 
-TUE, WED, SUN = "2027-01-05", "2027-01-06", "2027-01-10"
+TUE, SUN = "2027-01-05", "2027-01-10"
 
 
 def run(settings, store, day, llm=None, **kw):
     return run_daily(settings, store, llm or MockLLM(), fixture=DAILY, day=day, **kw)["results"]
 
 
-def test_the_week_has_one_post_on_each_of_four_days(store, settings):
-    week = [f"2027-01-{d:02d}" for d in range(4, 11)]
-    assert [slot_for(d, settings.posting_week) for d in week] == ["", "news", "", "news", "", "news", "face-off"]
-    assert list(run(settings, store, TUE)) == ["news"] and list(run(settings, store, SUN)) == ["face-off"]
-    news, face_off = reversed(store.list_posts())
-    assert news["kind"] in ROTATION and face_off["kind"] == "comparison"
-    assert news["flags"] == face_off["flags"] == [] and news["post"].take
+def test_two_posts_a_day_with_a_face_off_on_sunday(store, settings):
+    assert slots_for(TUE, settings) == ["top", "rotating-1"] and slots_for(SUN, settings) == ["top", "face-off"]
+    assert list(run(settings, store, TUE)) == ["top", "rotating-1"]
+    assert list(run(settings, store, SUN)) == ["top", "face-off"]
+    kinds = {(p["day"], p["slot"]): p["kind"] for p in store.list_posts()}
+    assert kinds[TUE, "top"] == kinds[SUN, "top"] == "news"
+    assert kinds[TUE, "rotating-1"] in ROTATION and kinds[SUN, "face-off"] == "comparison"
+    assert all(p["flags"] == [] and p["post"].take for p in store.list_posts())
 
 
-def test_a_day_without_a_post_still_collects_news(store, settings):
-    r = run(settings, store, WED)["collect"]
-    assert not store.list_posts() and "No post is planned" in r["message"] and r["triage_stats"]["classified"]
+def test_the_number_of_posts_can_change(settings):
+    settings.posts_per_day = 1
+    assert slots_for(SUN, settings) == ["top", "face-off"] and slots_for(TUE, settings) == ["top"]
+    settings.posts_per_day = 3
+    assert slots_for(SUN, settings) == ["top", "face-off", "rotating-2"]
 
 
 def test_rerun_same_day_adds_nothing_but_replaces_a_rejected_post(store, settings):
     run(settings, store, TUE)
     assert run(settings, store, TUE) == {}
-    (first,) = store.list_posts()
+    first = next(p for p in store.list_posts() if p["slot"] == "rotating-1")
     store.set_status(first["id"], "rejected")
-    again = store.get_post(run(settings, store, TUE)["news"]["post_id"])
-    assert again["lead_item_id"] != first["lead_item_id"]
+    out = run(settings, store, TUE)
+    assert list(out) == ["rotating-1"] and store.get_post(out["rotating-1"]["post_id"])["lead_item_id"] != first["lead_item_id"]
+
+
+def test_one_failed_slot_does_not_stop_the_other(store, settings):
+    class FailTop(MockLLM):
+        def complete_json(self, task, system, user, retries=1):
+            if task == "draft" and '"kind": "news"' in user:
+                return {"nope": 1}
+            return super().complete_json(task, system, user, retries)
+
+    out = run(settings, store, TUE, FailTop())
+    assert not out["top"].get("post_id") and out["rotating-1"]["post_id"]
 
 
 def test_the_same_news_from_two_sites_is_posted_once(store, settings):
     for day in range(1, 7):
-        run(settings, store, f"d{day}", slot="news")
+        run(settings, store, f"d{day}", slot="rotating-1")
     leads = store.get_items(list(store.used_lead_ids())).values()
     assert sum("Beacon 4" in i.title for i in leads) == 1
-
-
-@pytest.mark.parametrize("bad", ["tue", "tue:party", "someday:news", "tue:news, tuesday:news"])
-def test_a_wrong_week_is_explained(bad):
-    with pytest.raises(ValueError, match="POSTING_WEEK"):
-        parse_week(bad)
 
 
 def test_quiet_day_makes_no_filler(store, settings):
     settings.min_score = 11
     out = run_daily(settings, store, MockLLM(), fixture=DAILY, day=SUN)
-    assert not store.list_posts() and all("no post today" in r["message"] for r in out["results"].values())
+    assert not store.list_posts() and all("skipped" in r["message"] for r in out["results"].values())
 
 
-def test_news_days_take_turns_between_all_topics(store, settings):
-    pairs = [story("n", "Court rules on AI art", score=9), story("m", "Zed 2 is out", category="model_launch"),
-             story("c", "Microsoft raises Copilot price", category="business"), story("q", "Qubit record set", topic="quantum"),
-             story("n2", "Schools test AI tutors", score=7)]
+def test_topics_take_turns_and_news_fills_in(store, settings):
+    pairs = [story("m", "Zed 2 is out", category="model_launch"), story("c", "Microsoft raises Copilot price", category="business"),
+             story("q", "Qubit record set", topic="quantum"), story("n", "Schools test AI tutors", score=7)]
     store.upsert_items([i for i, _ in pairs])
     for _, t in pairs:
         store.save_triage(t)
-    for day in range(5):
-        run_daily(settings, store, MockLLM(), no_ingest=True, day=f"d{day}", slot="news")
-    assert [p["kind"] for p in reversed(store.list_posts())] == ["news", "model", "company", "quantum", "news"]
+    for day in range(4):
+        run_daily(settings, store, MockLLM(), no_ingest=True, day=f"d{day}", slot="rotating-1")
+    assert [p["kind"] for p in reversed(store.list_posts())] == ["model", "company", "quantum", "news"]
 
 
-def test_a_topic_without_a_fresh_strong_story_gives_up_its_turn(settings):
-    pairs = [story("old", "Older giant launch", age=3.5, score=10, category="model_launch"),
-             story("weak", "Qubit paper", score=4, topic="quantum"), story("new", "Schools test AI tutors", score=7)]
-    plan = plan_slot("news", pairs, [], settings, last_used={"news": 9})
-    assert (plan.kind, plan.lead.item.id) == ("news", "new")
-    assert plan_slot("news", pairs[:2], [], settings) is None
+def test_a_topic_never_comes_twice_in_a_day(settings):
+    pairs = [story("q", "Qubit record set", topic="quantum"), story("n", "Schools test AI tutors", score=7)]
+    assert plan_slot("rotating-2", pairs, [], settings, kinds_today={"quantum"}).kind == "news"
+
+
+def test_the_top_story_is_fresh_ai_news(settings):
+    pairs = [story("old", "Older giant launch", age=3.5, score=10), story("q", "Qubit record", score=10, topic="quantum"),
+             story("new", "Schools test AI tutors", score=7)]
+    assert plan_slot("top", pairs, [], settings).lead.item.id == "new"
+    assert plan_slot("top", pairs[:2], [], settings) is None
 
 
 def test_company_topic_needs_a_big_company(settings):
-    used = {"news": 3, "model": 2}
     small = story("s", "Tiny startup raises money", category="business", score=9)
     big = story("b", "Microsoft raises Copilot price", category="business")
-    assert plan_slot("news", [small], [], settings, last_used=used).kind == "news"
-    assert plan_slot("news", [small, big], [], settings, last_used=used).lead.item.id == "b"
+    assert plan_slot("rotating-1", [small], [], settings).kind == "news"
+    assert plan_slot("rotating-1", [small, big], [], settings).lead.item.id == "b"
 
 
 @pytest.mark.parametrize("a,b,same", [
@@ -114,12 +123,12 @@ def test_same_story_by_title(a, b, same):
 def test_stale_unapproved_posts_expire_but_approved_ones_stay(store, settings):
     run(settings, store, TUE)
     run(settings, store, SUN)
-    old, top = store.list_posts()
+    top, *rest = store.list_posts()
     store.set_status(top["id"], "approved")
     store.conn.execute("UPDATE posts SET created_at = ?", (days_ago_iso(5),))
-    assert store.expire_stale(settings.expire_days) == 1
+    assert store.expire_stale(settings.expire_days) == len(rest) == 3
     assert store.get_post(top["id"])["status"] == "approved"
-    assert store.get_post(old["id"])["status"] == "expired"
+    assert store.get_post(rest[0]["id"])["status"] == "expired"
 
 
 def test_a_database_from_the_first_version_still_opens(tmp_path):
@@ -159,7 +168,7 @@ def test_a_headline_without_a_readable_article_is_never_posted(store, settings, 
     for _, t in pairs:
         store.save_triage(t)
     monkeypatch.setattr("ai_radar.graph.ingest.ingest_all", lambda feeds: ([], {}))
-    run_daily(settings, store, MockLLM(), day=TUE)
+    run_daily(settings, store, MockLLM(), day=TUE, slot="top")
     (post,) = store.list_posts()
     assert post["lead_item_id"] == "solid"
 

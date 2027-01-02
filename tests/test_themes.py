@@ -36,10 +36,10 @@ def test_no_color_repeats_until_all_are_used():
 
 
 def test_posts_get_different_backgrounds(store, settings):
-    for day in ("2027-01-05", "2027-01-07", "2027-01-10"):
+    for day in ("2027-01-05", "2027-01-10"):
         run_daily(settings, store, MockLLM(), fixture=str(ROOT / "data/fixtures/daily_items.json"), day=day)
     themes = store.recent_themes()
-    assert len(themes) == 3 == len(set(themes))
+    assert len(themes) == 4 == len(set(themes))
 
 
 def test_older_posts_keep_one_color():
