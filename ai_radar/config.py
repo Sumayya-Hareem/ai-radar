@@ -22,19 +22,6 @@ def _load_dotenv(path: Path) -> None:
 
 
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
-SLOTS = ("news", "face-off")  # "news" takes turns between the topics in compare.ROTATION
-
-
-def parse_week(text: str) -> dict[str, str]:
-    """"tue:news, sun:face-off" -> {"tue": "news", "sun": "face-off"}. A day has one post at most."""
-    week: dict[str, str] = {}
-    for part in filter(None, (p.strip().lower() for p in text.split(","))):
-        day, _, slot = (x.strip() for x in part.partition(":"))
-        if day[:3] not in WEEKDAYS or slot not in SLOTS or day[:3] in week:
-            raise ValueError(f"POSTING_WEEK: {part!r} is not valid. Write one entry per day, such as "
-                             f"'tue:news, sun:face-off'. Each is one of: {', '.join(SLOTS)}.")
-        week[day[:3]] = slot
-    return week
 
 
 @dataclass
@@ -51,8 +38,9 @@ class Settings:
     out_dir: Path = ROOT / "out"
     feeds_path: Path = ROOT / "feeds.yaml"
     # Pipeline behaviour
-    posting_week: str = "tue:news, thu:news, sat:news, sun:face-off"  # other days only collect news
-    lookback_days: int = 3  # a story must be this fresh to lead a post, and covers the longest gap between them
+    posts_per_day: int = 2  # the top AI story + the rest on rotating topics (1 to 5)
+    face_off_day: str = "sun"  # the weekly series takes the second post of this day
+    lookback_days: int = 3  # a story must be this fresh to lead a post
     face_off_days: int = 7  # the weekly face-off may start from any launch of the past week
     compare_window_days: int = 45  # how far back to look for same-purpose tools
     expire_days: int = 2  # unapproved posts older than this are dropped as stale news
@@ -89,7 +77,8 @@ class Settings:
             out_dir=Path(env.get("OUT_DIR", ROOT / "out")),
             lookback_days=int(env.get("LOOKBACK_DAYS", cls.lookback_days)),
             compare_window_days=int(env.get("COMPARE_WINDOW_DAYS", cls.compare_window_days)),
-            posting_week=env.get("POSTING_WEEK", cls.posting_week),
+            posts_per_day=max(1, min(5, int(env.get("POSTS_PER_DAY", cls.posts_per_day)))),
+            face_off_day=env.get("FACE_OFF_DAY", cls.face_off_day).strip().lower()[:3],
             expire_days=int(env.get("EXPIRE_DAYS", cls.expire_days)),
             max_triage=int(env.get("MAX_TRIAGE", cls.max_triage)),
             min_score=int(env.get("MIN_SCORE", cls.min_score)),

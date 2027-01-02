@@ -33,8 +33,7 @@ class State(TypedDict, total=False):
     no_ingest: bool
     no_triage: bool
     read_articles: bool  # fetch the full text of the chosen stories before drafting
-    slot: str  # daily run only: "news" or "face-off"
-    collect_only: bool  # no post is planned today, so stop once the news is sorted
+    slot: str  # daily run only: "top", "rotating-N" or "face-off"
     day: str
     new_items: int
     feed_errors: dict
@@ -71,14 +70,14 @@ def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
         covered = store.recent_leads(settings.compare_window_days)
         thin: set[str] = set()  # stories we only have a headline for: never write a post from those
         refused = set(state.get("not_comparable") or [])
-        last_used = store.last_used_kinds()
+        turns = dict(last_used=store.last_used_kinds(), kinds_today=store.day_kinds(state["day"]))
         for _ in range(8):
             plan = None
             if state["slot"] != "face-off" or len(refused) < FACE_OFF_TRIES:
                 plan = compare.plan_slot(state["slot"], pairs, covered, settings, skip=thin, not_comparable=refused,
-                                         last_used=last_used)
-            if plan is None and state["slot"] == "face-off":  # no fair match this week, so use the day for news
-                plan = compare.plan_slot("news", pairs, covered, settings, skip=thin, last_used=last_used)
+                                         **turns)
+            if plan is None and state["slot"] == "face-off":  # no fair match this week, so use the slot for another topic
+                plan = compare.plan_slot("rotating-1", pairs, covered, settings, skip=thin, **turns)
             if plan is None:
                 break
             if state.get("read_articles"):
@@ -97,11 +96,9 @@ def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
         if stats.get("failed") and not stats.get("classified"):
             return {"plan": None, "busy": True, "message": "The AI model did not answer, so no new stories could be judged. "
                                                            "Nothing is lost. Run this again in an hour or so."}
-        return {"plan": None, "message": "No fresh story was strong enough, so there is no post today."}
+        return {"plan": None, "message": "No fresh story was strong enough, so this one is skipped."}
 
     def n_select(state: State) -> dict:
-        if state.get("collect_only"):
-            return {"plan": None, "message": "No post is planned for today. The news was collected."}
         if state.get("slot"):
             return _select_daily(state)
         plan = compare.plan_post(store.triaged_pairs(settings.compare_window_days), store.used_lead_ids(),

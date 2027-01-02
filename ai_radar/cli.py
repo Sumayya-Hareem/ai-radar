@@ -13,7 +13,7 @@ import requests
 from . import ingest
 from .cloud import Cloud
 from .cloud_state import StateBranch
-from .config import SLOTS, Settings
+from .config import Settings
 from .daily import run_daily
 from .db import STATUSES, Store
 from .github_review import GitHubReview
@@ -21,6 +21,8 @@ from .graph import run_pipeline
 from .instagram import Instagram, InstagramError
 from .llm import LLMError, make_llm
 from .render import render_post
+
+SLOTS = ("top", "rotating-1", "face-off")
 
 
 def _settings(args: argparse.Namespace) -> Settings:
@@ -210,8 +212,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--provider", choices=["mock", "gemini", "ollama"], help="override LLM_PROVIDER")
     p.set_defaults(fn=cmd_run)
 
-    p = sub.add_parser("daily", help="collect the news and, on a posting day, make the post")
-    p.add_argument("--slot", choices=SLOTS, help="make this kind of post today, whatever POSTING_WEEK says")
+    p = sub.add_parser("daily", help="make today's posts: the top AI story plus rotating topics")
+    p.add_argument("--slot", choices=SLOTS, help="make only this one")
     p.add_argument("--fixture", help="use offline demo data (e.g. data/fixtures/daily_items.json)")
     p.add_argument("--no-ingest", action="store_true", help="skip fetching; use what is already stored")
     p.add_argument("--provider", choices=["mock", "gemini", "ollama"], help="override LLM_PROVIDER")
@@ -219,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("cloud", help="used by the GitHub workflows: make posts, read answers, check Instagram")
     p.add_argument("action", choices=["make", "answers", "check", "practice", "preview"])
-    p.add_argument("--slot", choices=SLOTS, default="news", help="for preview: the kind of post")
+    p.add_argument("--slot", choices=SLOTS, default="top", help="for preview: the kind of post")
     p.set_defaults(fn=cmd_cloud)
 
     p = sub.add_parser("posts", help="list generated posts")

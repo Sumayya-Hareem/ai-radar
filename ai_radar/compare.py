@@ -80,7 +80,7 @@ def find_peers(lead: Story, pool: list[Story], limit: int = 3, min_score: int = 
 
 
 # ---- daily run ---------------------------------------------------------------------------------
-ROTATION = ("news", "model", "company", "quantum")  # "news" is the biggest AI story of any sort
+ROTATION = ("model", "company", "quantum")
 _COMPANIES = re.compile(
     r"\b(openai|anthropic|google|deepmind|microsoft|meta|nvidia|apple|amazon|aws|ibm|xai|mistral|"
     r"samsung|intel|amd|deepseek|alibaba|hugging ?face|perplexity|cohere)\b", re.I)
@@ -114,11 +114,13 @@ def _is_company_news(s: Story) -> bool:
 
 def plan_slot(slot: str, pairs: list[tuple[Item, Triage]], covered: list[tuple[Item, Triage]],
               settings: Settings, now: datetime | None = None, skip: set[str] | None = None,
-              not_comparable: set[str] | None = None, last_used: dict[str, int] | None = None) -> Plan | None:
-    """Pick the story for a posting day: "news" or "face-off".
+              not_comparable: set[str] | None = None, last_used: dict[str, int] | None = None,
+              kinds_today: set[str] | None = None) -> Plan | None:
+    """Pick the story for one daily slot: "top", "rotating-N" or "face-off".
 
     `covered` holds the leads of recent posts; anything telling the same story is skipped.
-    A news day goes to the topic that has waited longest and has real news; `last_used` holds the
+    A rotating slot takes the topic that has waited longest and has real news today, and never the same
+    topic twice in a day. If none has any, the next biggest AI story takes it. `last_used` holds the
     newest post id per topic.
     `not_comparable` holds leads whose sources turned out too thin for a face-off.
     """
@@ -153,7 +155,8 @@ def plan_slot(slot: str, pairs: list[tuple[Item, Triage]], covered: list[tuple[I
              "model": lambda s: is_ai(s) and s.triage.category == "model_launch",
              "company": lambda s: is_ai(s) and _is_company_news(s),
              "quantum": lambda s: s.triage.topic == "quantum"}
-    for kind in sorted(ROTATION, key=lambda k: (last_used or {}).get(k, 0)):
+    turns = sorted((k for k in ROTATION if k not in (kinds_today or ())), key=lambda k: (last_used or {}).get(k, 0))
+    for kind in ["news"] if slot == "top" else [*turns, "news"]:
         found = fresh(settings.lookback_days, tests[kind])
         if found:
             return Plan(kind, found[0])

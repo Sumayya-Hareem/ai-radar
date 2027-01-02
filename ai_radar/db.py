@@ -127,6 +127,10 @@ class Store:
         rows = self.conn.execute("SELECT slot FROM posts WHERE day = ? AND slot != '' AND status != 'rejected'", (day,))
         return {r[0] for r in rows}
 
+    def day_kinds(self, day: str) -> set[str]:
+        rows = self.conn.execute("SELECT kind FROM posts WHERE day = ? AND slot != 'top' AND status != 'rejected'", (day,))
+        return {r[0] for r in rows}
+
     def last_used_kinds(self) -> dict[str, int]:
         """Newest post id per topic: the lowest is the topic that has waited longest."""
         return {r[0]: r[1] for r in self.conn.execute("SELECT kind, MAX(id) FROM posts GROUP BY kind")}
