@@ -21,6 +21,7 @@ HELP = ("Reply with one of these:\n\n"
         "- `approve now` to skip the gap between posts\n"
         "- `reject` to drop it\n"
         "- `caption: your new text` to change the caption\n"
+        "- `take: your own opinion` to change the line on the \"My take\" slide\n"
         "- `rewrite: what to change` to have the slides written again")
 
 _APPROVE = {"approve", "approved", "yes", "ok", "okay", "post", "post it"}
@@ -30,7 +31,7 @@ _REJECT = {"reject", "rejected", "no", "drop", "skip"}
 
 @dataclass
 class Command:
-    kind: str  # approve | now | reject | caption | rewrite | unknown
+    kind: str  # approve | now | reject | caption | take | rewrite | unknown
     text: str = ""
     comment_id: int = 0
 
@@ -65,7 +66,7 @@ def _unwrap(text: str) -> str:
 def parse_command(body: str) -> Command:
     """Only an exact answer counts, so "don't approve yet" can never approve a post."""
     body = _own_words(body)
-    m = re.match(r"(caption|rewrite)\s*:\s*(.+)", body, re.I | re.S)
+    m = re.match(r"(caption|take|rewrite)\s*:\s*(.+)", body, re.I | re.S)
     if m:
         return Command(m.group(1).lower(), _unwrap(m.group(2).strip()))
     word = re.sub(r"[\s.!`*]+", " ", body.lower()).strip()
@@ -113,6 +114,10 @@ class GitHubReview:
         if rec["flags"]:
             body += ["**Look at these first:**", *(f"- {_plain(f['message'])}" for f in rec["flags"]), ""]
         body += [f"![Slide {n}]({u})\n" for n, u in enumerate(image_urls, 1)]
+        if rec["post"].take:
+            whose = "Your line" if rec["post"].own_take else "I drafted this line, and it goes out as your opinion"
+            body += ["**My take**", "", f"> {_plain(rec['post'].take)}", "",
+                     f"{whose}. To change it, reply `take: your own words`.", ""]
         body += ["**Caption**", "", *(f"> {_plain(line)}" for line in caption.splitlines()), "",
                  "**Check the facts here**", *(f"- [{_plain(i.title)}]({i.url})" for i in sources)]
         return self.reply(number, "\n".join(body))

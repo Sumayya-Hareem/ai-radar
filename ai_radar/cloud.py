@@ -21,6 +21,7 @@ from .db import Store
 from .github_review import HELP, PRACTICE
 from .instagram import Instagram, InstagramError, to_jpegs
 from .llm import BaseLLM, LLMError
+from .models import Item, Post
 from .render import render_post
 from .util import from_iso, to_iso, utcnow
 
@@ -130,6 +131,8 @@ class Cloud:
             note = "\n".join(x for x in (rec["rewrite_note"], cmd.text) if x)
             self.store.set_fields(pid, rewrite_note=note, rewrite_tries=0)
             self._rewrite(self.store.get_post(pid))
+        elif cmd.kind == "take":
+            self._set_take(rec, " ".join(cmd.text.split()))
         elif cmd.kind in ("approve", "now") and rec["rewrite_note"]:
             self.review.reply(issue, "Not approved yet, because the rewrite you asked for is still waiting. "
                                      "I will show it here first. Reply `reject` to drop the post instead.")
@@ -191,19 +194,31 @@ class Cloud:
                                          "Google's AI may be busy. I will keep trying by myself, so you do not need "
                                          "to send it again.")
             return False
-        flags = [f.to_dict() for f in verify.verify_post(post, [s.item for s in plan.stories()])]
-        post.theme = old.theme
+        if old.own_take:
+            post.take, post.own_take = old.take, True
+        self._new_version(rec, post, [s.item for s in plan.stories()], "Rewritten.")
+        self.store.set_fields(pid, rewrite_note="", rewrite_tries=0)
+        return True
+
+    def _set_take(self, rec: dict, line: str) -> None:
+        post = rec["post"].model_copy(update={"take": line, "own_take": True})
+        ids = [rec["lead_item_id"], *post.all_source_ids()]
+        self._new_version(rec, post, list(self.store.get_items(ids).values()), "Your line is on the \"My take\" slide.")
+
+    def _new_version(self, rec: dict, post: Post, items: list[Item], note: str) -> None:
+        """Draw the slides again and show them. The new version needs an approval of its own."""
+        pid, issue = rec["id"], rec["issue"]
+        flags = [f.to_dict() for f in verify.verify_post(post, items)]
+        post.theme = rec["post"].theme
         # A new folder gives the slides new addresses, so no phone shows the old pictures from memory.
         folder = Path(self.settings.out_dir) / f"{utcnow():%Y%m%d-%H%M%S}-rewrite-{pid}"
-        render_post(post, {s.item.id: s.item for s in plan.stories()}, folder, brand=self.settings.brand_name,
+        render_post(post, {i.id: i for i in items}, folder, brand=self.settings.brand_name,
                     handle=self.settings.brand_handle, date_str=f"{utcnow():%d %b %Y}")
         to_jpegs(folder)
         self.store.replace_post(pid, post, flags, str(folder))
         self.save()
         self.review.reopen(issue)  # it may have been closed along with the comment
-        self._show(pid, "Rewritten.")
-        self.store.set_fields(pid, rewrite_note="", rewrite_tries=0)
-        return True
+        self._show(pid, note)
 
     def _wait_hours(self) -> float:
         times = [p["published_at"] for p in self.store.list_posts("published") if p["published_at"]]
