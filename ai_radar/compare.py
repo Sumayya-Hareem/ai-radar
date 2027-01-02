@@ -80,10 +80,6 @@ def find_peers(lead: Story, pool: list[Story], limit: int = 3, min_score: int = 
 
 
 # ---- daily run ---------------------------------------------------------------------------------
-ROTATION = ("comparison", "quantum", "company", "model")
-_COMPANIES = re.compile(
-    r"\b(openai|anthropic|google|deepmind|microsoft|meta|nvidia|apple|amazon|aws|ibm|xai|mistral|"
-    r"samsung|intel|amd|deepseek|alibaba|hugging ?face|perplexity|cohere)\b", re.I)
 _FILLER = {"the", "a", "an", "and", "or", "of", "for", "to", "in", "on", "with", "its", "it", "is", "at", "by", "from",
            "new", "says", "how", "why", "what", "ai", "launches", "launch", "releases", "release", "introduces",
            "introducing", "announces", "announcing", "unveils", "debuts", "model", "models"}
@@ -107,24 +103,18 @@ def same_story(a: Story, b: Story) -> bool:
     return bool(pa) and pa == pb and near and {a.triage.category, b.triage.category} <= launches
 
 
-def _is_company_news(s: Story) -> bool:
-    return (s.triage.category in ("business", "feature_update", "tool_launch")
-            and bool(_COMPANIES.search(f"{s.item.title} {s.triage.product} {s.item.source}")))
-
-
 def plan_slot(slot: str, pairs: list[tuple[Item, Triage]], covered: list[tuple[Item, Triage]],
-              settings: Settings, last_used: dict[str, int] | None = None,
-              kinds_today: set[str] | None = None, now: datetime | None = None,
-              skip: set[str] | None = None) -> Plan | None:
-    """Pick the story for one daily slot: "top", or "rotating-N".
+              settings: Settings, now: datetime | None = None, skip: set[str] | None = None,
+              not_comparable: set[str] | None = None, quantum_due: bool = False) -> Plan | None:
+    """Pick the story for a posting day: "news", "face-off" or "quantum".
 
-    `covered` holds the leads of recent posts; anything telling the same story is skipped. A rotating
-    slot takes the topic that has waited longest and has real news today, never the same topic twice in a day.
+    `covered` holds the leads of recent posts; anything telling the same story is skipped.
+    `quantum_due` lets a big quantum story take a news day.
+    `not_comparable` holds leads whose sources turned out too thin for a face-off.
     """
     now = now or utcnow()
     done = [Story(i, t) for i, t in covered]
-    stories = [Story(i, t) for i, t in pairs
-               if (t.is_ai or t.topic == "quantum") and i.id not in (skip or set())]
+    stories = [Story(i, t) for i, t in pairs if i.id not in (skip or set())]
 
     def age(s: Story) -> float:
         return (now - from_iso(s.item.published)).total_seconds() / 86400
@@ -135,34 +125,29 @@ def plan_slot(slot: str, pairs: list[tuple[Item, Triage]], covered: list[tuple[I
         # One point per day of age, so today's solid story beats yesterday's slightly bigger one.
         return sorted(found, key=lambda s: (s.triage.score - max(0.0, age(s)), s.item.published), reverse=True)
 
-    def is_ai(s: Story) -> bool:
-        return s.triage.is_ai and s.triage.topic == "ai"
+    def in_lane(s: Story) -> bool:
+        return s.triage.is_ai and s.triage.topic == "ai" and s.triage.suits_builders()
 
-    if slot == "top":
-        found = fresh(settings.top_lookback_days, is_ai)
-        return Plan("news", found[0]) if found else None
-
-    last_used, kinds_today = last_used or {}, kinds_today or set()
-    order = sorted((k for k in ROTATION if k not in kinds_today), key=lambda k: last_used.get(k, 0))
-    ai_pool = [s for s in stories if is_ai(s)]
-    for kind in order:
-        if kind == "comparison":
-            for lead in fresh(settings.lookback_days, is_ai):
-                # General models get news of every sort, so only launches of them can be set side by side.
-                general = same_purpose(lead.triage.purpose, "foundation model")
-                kinds = {"model_launch"} if general else {"model_launch", "tool_launch", "feature_update"}
-                if lead.triage.product and lead.triage.category in kinds:
-                    peers = find_peers(lead, [s for s in ai_pool if s.triage.category in kinds])
-                    if peers:
-                        return Plan(kind, lead, peers)
-            continue
-        test = {"quantum": lambda s: s.triage.topic == "quantum",
-                "company": lambda s: is_ai(s) and _is_company_news(s),
-                "model": lambda s: is_ai(s) and s.triage.category == "model_launch"}[kind]
-        found = fresh(settings.lookback_days, test)
-        if found:
-            return Plan(kind, found[0])
-    return None
+    if slot == "face-off":
+        pool = [s for s in stories if s.triage.is_ai and s.triage.topic == "ai"]
+        for lead in fresh(settings.face_off_days, in_lane):
+            # General models get news of every sort, so only launches of them can be set side by side.
+            general = same_purpose(lead.triage.purpose, "foundation model")
+            kinds = {"model_launch"} if general else {"model_launch", "tool_launch", "feature_update"}
+            if lead.triage.product and lead.triage.category in kinds and lead.item.id not in (not_comparable or set()):
+                peers = find_peers(lead, [s for s in pool if s.triage.category in kinds])
+                if peers:
+                    return Plan("comparison", lead, peers)
+        return None
+    if slot == "quantum" or quantum_due:
+        least = 0 if slot == "quantum" else settings.quantum_min_score
+        found = fresh(settings.lookback_days, lambda s: s.triage.topic == "quantum" and s.triage.score >= least)
+        if found or slot == "quantum":
+            return Plan("quantum", found[0]) if found else None
+    found = fresh(settings.lookback_days, in_lane)
+    if not found:
+        return None
+    return Plan("model" if found[0].triage.category == "model_launch" else "news", found[0])
 
 
 def plan_post(pairs: list[tuple[Item, Triage]], used_lead_ids: set[str], settings: Settings,

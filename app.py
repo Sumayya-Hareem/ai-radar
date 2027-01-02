@@ -27,14 +27,14 @@ BADGE = {"draft": "🟦 draft", "flagged": "🟧 flagged", "approved": "🟩 app
 # ---- sidebar: run + pick a post ---------------------------------------------------------------
 with st.sidebar:
     st.title("📡 AI Radar")
-    if st.button("Make today's posts", type="primary", use_container_width=True):
+    if st.button("Make today's post", type="primary", use_container_width=True):
         try:
-            with st.spinner(f"Finding and writing up to {settings.posts_per_day} posts..."):
+            with st.spinner("Finding and writing today's post..."):
                 daily = run_daily(settings, store, make_llm(settings),
                                   fixture=str(ROOT / "data/fixtures/daily_items.json")
                                   if settings.provider == "mock" else None)
             if not daily["results"]:
-                st.info("Today's posts are already made. Reject one and press again to replace it.")
+                st.info("Today's post is already made. Reject it and press again to replace it.")
             for slot, result in daily["results"].items():
                 (st.success if result.get("post_id") else st.info)(f"{slot}: {result.get('message')}")
                 for name, err in (result.get("feed_errors") or {}).items():

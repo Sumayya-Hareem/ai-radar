@@ -21,6 +21,22 @@ def _load_dotenv(path: Path) -> None:
         os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
+WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+SLOTS = ("news", "face-off", "quantum")  # what a posting day can hold
+
+
+def parse_week(text: str) -> dict[str, str]:
+    """"tue:news, sun:face-off" -> {"tue": "news", "sun": "face-off"}. A day has one post at most."""
+    week: dict[str, str] = {}
+    for part in filter(None, (p.strip().lower() for p in text.split(","))):
+        day, _, slot = (x.strip() for x in part.partition(":"))
+        if day[:3] not in WEEKDAYS or slot not in SLOTS or day[:3] in week:
+            raise ValueError(f"POSTING_WEEK: {part!r} is not valid. Write one entry per day, such as "
+                             f"'tue:news, sun:face-off'. Each is one of: {', '.join(SLOTS)}.")
+        week[day[:3]] = slot
+    return week
+
+
 @dataclass
 class Settings:
     # LLM
@@ -35,10 +51,12 @@ class Settings:
     out_dir: Path = ROOT / "out"
     feeds_path: Path = ROOT / "feeds.yaml"
     # Pipeline behaviour
-    lookback_days: int = 3  # a story must be this fresh to lead a post
+    posting_week: str = "tue:news, thu:news, sat:news, sun:face-off"  # other days only collect news
+    lookback_days: int = 3  # a story must be this fresh to lead a post, and covers the longest gap between them
+    quantum_every_days: int = 28  # a big quantum story may take a news day, at most this often
+    quantum_min_score: int = 8
+    face_off_days: int = 7  # the weekly face-off may start from any launch of the past week
     compare_window_days: int = 45  # how far back to look for same-purpose tools
-    posts_per_day: int = 2  # 1 top AI story + the rest on rotating topics (1 to 5)
-    top_lookback_days: int = 2  # the daily top story must be at least this fresh
     expire_days: int = 2  # unapproved posts older than this are dropped as stale news
     max_triage: int = 60  # cap LLM triage per run (keeps free-tier usage low)
     triage_batch: int = 8
@@ -73,8 +91,7 @@ class Settings:
             out_dir=Path(env.get("OUT_DIR", ROOT / "out")),
             lookback_days=int(env.get("LOOKBACK_DAYS", cls.lookback_days)),
             compare_window_days=int(env.get("COMPARE_WINDOW_DAYS", cls.compare_window_days)),
-            posts_per_day=max(1, min(5, int(env.get("POSTS_PER_DAY", cls.posts_per_day)))),
-            top_lookback_days=int(env.get("TOP_LOOKBACK_DAYS", cls.top_lookback_days)),
+            posting_week=env.get("POSTING_WEEK", cls.posting_week),
             expire_days=int(env.get("EXPIRE_DAYS", cls.expire_days)),
             max_triage=int(env.get("MAX_TRIAGE", cls.max_triage)),
             min_score=int(env.get("MIN_SCORE", cls.min_score)),

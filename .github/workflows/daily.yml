@@ -1,4 +1,4 @@
-name: Make today's posts
+name: Make today's post
 
 on:
   schedule:
@@ -35,6 +35,6 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-          POSTS_PER_DAY: ${{ vars.POSTS_PER_DAY }}
+          POSTING_WEEK: ${{ vars.POSTING_WEEK }}
           BRAND_NAME: ${{ vars.BRAND_NAME }}
           BRAND_HANDLE: ${{ vars.BRAND_HANDLE }}

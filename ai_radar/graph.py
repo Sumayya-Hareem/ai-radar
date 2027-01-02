@@ -24,6 +24,8 @@ from .util import utcnow
 
 log = logging.getLogger("ai_radar.graph")
 
+FACE_OFF_TRIES = 3  # each try costs one request to the model
+
 
 class State(TypedDict, total=False):
     mode: str  # auto | launch | comparison
@@ -31,7 +33,8 @@ class State(TypedDict, total=False):
     no_ingest: bool
     no_triage: bool
     read_articles: bool  # fetch the full text of the chosen stories before drafting
-    slot: str  # daily run only: "top" or "rotating-N"
+    slot: str  # daily run only: "news", "face-off" or "quantum"
+    collect_only: bool  # no post is planned today, so stop once the news is sorted
     day: str
     new_items: int
     feed_errors: dict
@@ -42,7 +45,7 @@ class State(TypedDict, total=False):
     attempt: int
     feedback: list
     files: list
-    skip_comparison: bool  # the sources turned out not to support one
+    not_comparable: list  # leads whose sources did not support a face-off
     busy: bool  # the model was unreachable, as opposed to a quiet news day
     post_id: Optional[int]
     message: str
@@ -67,10 +70,16 @@ def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
         pairs = store.triaged_pairs(settings.compare_window_days)
         covered = store.recent_leads(settings.compare_window_days)
         thin: set[str] = set()  # stories we only have a headline for: never write a post from those
+        refused = set(state.get("not_comparable") or [])
+        quantum_due = (state["slot"] == "news"
+                       and not store.made_recently("quantum", settings.quantum_every_days))
         for _ in range(8):
-            plan = compare.plan_slot(state["slot"], pairs, covered, settings, store.last_used_kinds(),
-                                     store.day_kinds(state["day"]) | ({"comparison"} if state.get("skip_comparison")
-                                                                      else set()), skip=thin)
+            plan = None
+            if state["slot"] != "face-off" or len(refused) < FACE_OFF_TRIES:
+                plan = compare.plan_slot(state["slot"], pairs, covered, settings, skip=thin, not_comparable=refused,
+                                         quantum_due=quantum_due)
+            if plan is None and state["slot"] == "face-off":  # no fair match this week, so use the day for news
+                plan = compare.plan_slot("news", pairs, covered, settings, skip=thin)
             if plan is None:
                 break
             if state.get("read_articles"):
@@ -89,9 +98,11 @@ def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
         if stats.get("failed") and not stats.get("classified"):
             return {"plan": None, "busy": True, "message": "The AI model did not answer, so no new stories could be judged. "
                                                            "Nothing is lost. Run this again in an hour or so."}
-        return {"plan": None, "message": "No fresh story was strong enough, so this one is skipped."}
+        return {"plan": None, "message": "No fresh story was strong enough, so there is no post today."}
 
     def n_select(state: State) -> dict:
+        if state.get("collect_only"):
+            return {"plan": None, "message": "No post is planned for today. The news was collected."}
         if state.get("slot"):
             return _select_daily(state)
         plan = compare.plan_post(store.triaged_pairs(settings.compare_window_days), store.used_lead_ids(),
@@ -108,8 +119,9 @@ def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
             post = draft.draft_post(llm, state["plan"], settings, state.get("feedback") or None,
                                     state.get("post"))
         except NotComparable as exc:
-            log.info("%s Choosing another topic.", exc)
-            return {"post": None, "skip_comparison": True, "message": str(exc)}
+            log.info("%s Trying other tools.", exc)
+            return {"post": None, "message": str(exc),
+                    "not_comparable": [*(state.get("not_comparable") or []), state["plan"].lead.item.id]}
         except (DraftError, LLMError) as exc:
             if state.get("post"):  # a fix was refused: keep the first draft, with its flags showing
                 log.warning("revision failed, keeping the flagged draft: %s", exc)
@@ -147,7 +159,7 @@ def build_graph(settings: Settings, store: Store, llm: BaseLLM) -> Any:
     def after_draft(state: State) -> str:
         if state.get("post"):
             return "verify"
-        retry = state.get("slot") and state.get("skip_comparison") and state["plan"].kind == "comparison"
+        retry = state["plan"].kind == "comparison" and state["plan"].lead.item.id in (state.get("not_comparable") or [])
         return "select" if retry else "end"
 
     def after_verify(state: State) -> str:
