@@ -184,6 +184,7 @@ def triage_dict(item: dict) -> dict:
     first = split_sentences(summary)[:1]
     return {
         "id": item["id"], "is_ai": is_ai and not quantum, "topic": "quantum" if quantum else "ai", "category": category, "product": product,
+        "for_builders": is_ai and not quantum and category in ("model_launch", "tool_launch", "feature_update"),
         "purpose": ("research" if category == "research" else guess_purpose(title, summary, category)) if is_ai else "",
         "score": score, "one_liner": _clip(first[0] if first else title, 140),
     }
@@ -197,6 +198,7 @@ _CAT_LABEL = {"model_launch": "Model launch", "tool_launch": "Tool launch", "fea
 def draft_dict(payload: dict) -> dict:
     """Template-based post built strictly from the supplied evidence."""
     post = _draft(payload)
+    post["take"] = "The real test is whether it saves you time on your own work."
     text = " ".join([post["headline"], post["caption"]] + [
         x for s in post["slides"] for x in
         [s["title"], *s.get("bullets", []), *(c for r in (s.get("table") or {}).get("rows", []) for c in r)]])
@@ -257,7 +259,7 @@ def _comparison(lead: dict, peers: list[dict], ids: list[str]) -> dict:
     })
     return {
         "kind": "comparison", "headline": _clip(f"{purpose.title()}: what's new across {len(tools)} tools", 70),
-        "slides": slides[:8],
+        "slides": slides[:7],
         "caption": f"{len(tools)} {purpose} tools with recent announcements, summarized from their own sources "
                    "(see the final slide). Which one are you using today?",
         "hashtags": _hashtags(purpose), "source_item_ids": ids,

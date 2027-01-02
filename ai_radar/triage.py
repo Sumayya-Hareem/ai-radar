@@ -22,7 +22,7 @@ log = logging.getLogger("ai_radar.triage")
 TRIAGE_SYSTEM = """You are the triage stage of an AI and quantum news pipeline. For each input item, decide whether it is worth covering and classify it.
 
 Input: a JSON object {"items": [{"id", "source", "title", "summary", "points"}]}.
-Output: a JSON object {"results": [{"id": str, "is_ai": bool, "topic": "ai" | "quantum", "category": str, "product": str, "purpose": str, "score": int, "one_liner": str}]} with exactly one result per input item.
+Output: a JSON object {"results": [{"id": str, "is_ai": bool, "topic": "ai" | "quantum", "category": str, "product": str, "purpose": str, "for_builders": bool, "score": int, "one_liner": str}]} with exactly one result per input item.
 
 Rules:
 - is_ai is true only when the story is mainly about AI/ML models, AI products or tools, AI research, or the AI industry.
@@ -30,7 +30,8 @@ Rules:
 - category is one of: model_launch, tool_launch, feature_update, research, business, other.
 - product is the main named model/product/tool (for example "Claude Code"). Empty string if there is none.
 - purpose is 1-3 lowercase words for what the product is used for. Prefer these canonical labels so same-purpose tools match: "foundation model", "coding assistant", "image generation", "video generation", "voice and speech", "ai search", "ai agents", "developer platform", "ai hardware", "research". Otherwise invent a short label in the same style.
-- score is 0-10 for how worth covering this is for a general audience of technical and non-technical readers: 0-3 noise, 4-5 minor, 6-7 solid, 8-10 major. Reward concrete, verifiable facts and effects on ordinary people or their work. Penalize vague or promotional text, year-end roundups, opinion pieces, tutorials and customer stories. Score at most 5 for light or funny stories with no practical effect. Score 0-3 for rumours, unproven accusations and forum questions or discussions.
+- for_builders is true when the story changes something for people who build software, products or automations with AI: what they can use, what it costs, what it can do, what breaks, what is safe, or what the rules are. A launch, price change, outage, security problem, licence change or policy change usually counts. Funding, hiring, lawsuits, politics, chip factories and research with nothing to try yet do not, unless the text names a direct effect on builders.
+- score is 0-10 for how likely someone who builds with AI would send this to a friend who does too: 0-3 noise, 4-5 minor, 6-7 solid, 8-10 major. Reward concrete, verifiable facts that change what they would do this week. For a quantum story, score instead how big the step is: 8-10 only for a verified milestone that would make general news, at most 7 for funding, partnerships, roadmaps and routine papers. Penalize vague or promotional text, year-end roundups, opinion pieces, tutorials and customer stories. Score at most 5 for light or funny stories with no practical effect. Score 0-3 for rumours, unproven accusations and forum questions or discussions.
 - one_liner is at most 140 characters, factual, taken only from the item text. No hype."""
 
 
