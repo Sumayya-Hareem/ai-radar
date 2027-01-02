@@ -39,7 +39,7 @@ class Cloud:
     save: Callable[[], None]  # stores the database and slides safely
     image_base: str  # public address that the slides folder is served from
     instagram: Instagram | None = None  # None until the account is connected
-    gap_hours: float = 4
+    gap_hours: float = 20  # at most one post a day, with room for the hour to drift
     llm: BaseLLM | None = None  # writes the posts you ask to have rewritten
 
     # ---- morning: make posts and ask ---------------------------------------------------------------

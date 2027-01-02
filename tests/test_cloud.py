@@ -163,6 +163,9 @@ def test_second_post_waits_its_turn(cloud):
     done = cloud.store.list_posts("published")[0]
     cloud.store.set_fields(done["id"], published_at=days_ago_iso(0.5))
     cloud.handle_answers()
+    assert len(cloud.instagram.live) == 1  # one a day at most
+    cloud.store.set_fields(done["id"], published_at=days_ago_iso(0.9))
+    cloud.handle_answers()
     assert len(cloud.instagram.live) == 2
 
 

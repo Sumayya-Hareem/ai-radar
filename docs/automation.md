@@ -12,7 +12,7 @@ GitHub does the work. You approve from Gmail, by replying to an email.
    Every post has a "My take" slide. The AI drafts that line, but it goes out as your opinion, so change it with `take:`
    whenever it is not what you think. Your own line is kept if you ask for a rewrite later.
    If Google's AI is too busy for a rewrite, it is tried again by itself.
-3. **The post goes up.** Approved posts are spaced at least 4 hours apart. `approve now` skips the wait.
+3. **The post goes up.** Approved posts are spaced at least 20 hours apart, so at most one goes out a day. `approve now` skips the wait.
 4. **No answer?** The post is dropped as old news after two days. Nothing is posted without your approval.
 
 ## Set it up
@@ -25,7 +25,7 @@ In the repository, open **Settings > Secrets and variables > Actions**.
 | Secret | `INSTAGRAM_TOKEN` | the token from Meta. Leave it out until you have one: approved posts then stay on their page for you to post by hand |
 | Variable, optional | `BRAND_HANDLE` | such as `@yourpage`, shown on the last slide |
 | Variable, optional | `POSTING_WEEK` | which days have a post, and what kind (default `tue:news, thu:news, sat:news, sun:face-off`) |
-| Variable, optional | `POST_GAP_HOURS` | hours between posts (default 4) |
+| Variable, optional | `POST_GAP_HOURS` | hours between posts (default 20) |
 | Variable, optional | `INSTAGRAM_USERNAME` | only if the token covers several accounts |
 
 Then open the **Actions** tab, choose **Make today's post** and press **Run workflow** for a first run.
