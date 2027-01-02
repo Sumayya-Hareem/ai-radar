@@ -2,9 +2,8 @@
 
 GitHub does the work. You approve from Gmail, by replying to an email.
 
-1. **Four mornings a week, from 07:13 (Pakistan time),** GitHub makes one post and emails you the draft, with the slides,
-   caption and source links. Tuesday, Thursday and Saturday take turns between the topics below. Sunday is the weekly tool
-   face-off. Other mornings only collect news. GitHub can start late, so it tries again every half hour until 10:43.
+1. **From 07:13 every morning (Pakistan time)** GitHub makes the day's two posts and emails you each draft, with the slides,
+   caption and source links. GitHub can start late, so it tries again every half hour until 10:43.
 2. **You reply to that email:** `approve`, `reject`, `caption: your new text`, `take: your own opinion`, or
    `rewrite: what to change`, such as `rewrite: say this affected only some accounts`. Only an exact answer from the
    repository owner counts. Anything else changes nothing.
@@ -24,22 +23,24 @@ In the repository, open **Settings > Secrets and variables > Actions**.
 | Secret | `GEMINI_API_KEY` | your Gemini key |
 | Secret | `INSTAGRAM_TOKEN` | the token from Meta. Leave it out until you have one: approved posts then stay on their page for you to post by hand |
 | Variable, optional | `BRAND_HANDLE` | such as `@yourpage`, shown on the last slide |
-| Variable, optional | `POSTING_WEEK` | which days have a post, and what kind (default `tue:news, thu:news, sat:news, sun:face-off`) |
+| Variable, optional | `POSTS_PER_DAY` | 1 to 5 (default 2) |
+| Variable, optional | `FACE_OFF_DAY` | day of the weekly tool face-off (default `sun`) |
 | Variable, optional | `POST_GAP_HOURS` | hours between posts (default 4) |
 | Variable, optional | `INSTAGRAM_USERNAME` | only if the token covers several accounts |
 
-Then open the **Actions** tab, choose **Make today's post** and press **Run workflow** for a first run.
+Then open the **Actions** tab, choose **Make today's posts** and press **Run workflow** for a first run.
 After adding the Instagram token, run **Check Instagram connection**. It shows which account is connected and posts nothing.
 To see what the AI would write right now, run **Try a draft without posting**. The draft appears in the run's log and nowhere else.
 To try the emails, run **Send a practice email** and reply to it. A practice reply can never post anything.
 
 ## What it picks
 
-- **News days** take turns: the top AI story, a new model, a big company's news, and quantum. The topic that has waited
-  longest goes first. If it has no strong, fresh story, the next one takes the day.
-- **Face-off:** two to four tools for the same job, from the last 45 days of news. If no fair comparison is possible, that
-  Sunday gets a news post instead.
-- A day with nothing strong enough has no post.
+- **First post:** the top AI story of the day.
+- **Second post:** a new model, a big company's news or quantum, in turns. The topic that has waited longest goes first.
+  If none has a strong, fresh story, the next biggest AI story takes its place.
+- **Sunday's second post:** the tool face-off. Two to four tools for the same job, from the last 45 days of news. If no
+  fair comparison is possible, another topic takes its place.
+- A post with nothing strong enough behind it is skipped, not padded.
 
 ## Good to know
 
@@ -53,4 +54,4 @@ To try the emails, run **Send a practice email** and reply to it. A practice rep
 - GitHub pauses schedules in a public repository after 60 days without activity. If the posts stop, open the Actions
   tab and enable the workflow again.
 - If Instagram's token expires, the issue says so. Make a new token and update the secret.
-- Run **Make today's post** again after rejecting a post to get a replacement.
+- Run **Make today's posts** again after rejecting a post to get a replacement.
