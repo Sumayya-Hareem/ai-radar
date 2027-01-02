@@ -17,6 +17,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from .config import ROOT
 from .models import Item, Post, Slide, Table
+from .verify import closing_question
 
 W, H = 1080, 1350
 MARGIN = 72
@@ -245,7 +246,7 @@ def _art(c: Canvas, kind: str):
         c.circle(W - 425, 265, 17, t.accent)
 
 
-_TAG = {"launch": "New launch", "comparison": "Compared", "news": "Top AI story", "quantum": "Quantum",
+_TAG = {"launch": "New launch", "comparison": "Tool face-off", "news": "For builders", "quantum": "Quantum",
         "company": "Company update", "model": "New model"}
 
 
@@ -394,10 +395,13 @@ def _glossary_slide(c: Canvas, post: Post):
     c.footer("", "→")
 
 
-def _closing_question(caption: str) -> str:
-    """The question that ends the caption, which also ends the carousel."""
-    parts = re.split(r"(?<=[.!?])\s+", caption.strip())
-    return parts[-1] if parts[-1].endswith("?") else "What do you think about this one?"
+def _take_slide(c: Canvas, post: Post):
+    """The one opinion in the post, on a dark card so nobody mistakes it for reporting."""
+    c.header(c.brand, c.idx, c.total)
+    c.card((MARGIN, 150, W - MARGIN, BOTTOM), c.t.accent)
+    c.d.text((MARGIN + 56, 210), "My take", font=font("bold", 40), fill=c.t.soft)
+    _centered(c, (MARGIN + 56, 290, W - MARGIN - 56, BOTTOM - 70), post.take, "display", 104, 40, 1.14, c.t.card)
+    c.footer("This is opinion. The facts are on the slides before.", "→")
 
 
 def _sources_slide(c: Canvas, post: Post, items: list[Item], handle: str):
@@ -407,8 +411,8 @@ def _sources_slide(c: Canvas, post: Post, items: list[Item], handle: str):
     split = BOTTOM - src_h
     c.card((MARGIN, 150, W - MARGIN, split - GAP), c.t.accent)
     c.d.text((MARGIN + 56, 200), "Your turn", font=font("bold", 34), fill=c.t.soft)
-    _centered(c, (MARGIN + 56, 260, W - MARGIN - 56, split - GAP - 50), _closing_question(post.caption), "display",
-              96, 40, 1.1, c.t.card)
+    _centered(c, (MARGIN + 56, 260, W - MARGIN - 56, split - GAP - 50), closing_question(post.caption) or "What do you make of this one?",
+              "display", 96, 40, 1.1, c.t.card)
     c.card((MARGIN, split, W - MARGIN, BOTTOM))
     c.d.text((MARGIN + 40, split + 30), "Sources", font=font("bold", 34), fill=c.t.accent)
     y = split + 88
@@ -419,13 +423,13 @@ def _sources_slide(c: Canvas, post: Post, items: list[Item], handle: str):
         y += room
     c.d.text((MARGIN + 40, BOTTOM - 50), "AI-assisted summary. Check the details at the source.",
              font=font("medium", 22), fill=c.t.ink)
-    c.footer(f"Follow {handle or c.brand} for daily updates")
+    c.footer(f"Follow {handle or c.brand} for AI news you can build with")
 
 
 def render_slides(post: Post, items: dict[str, Item], *, brand: str = "AI Radar", handle: str = "",
                   date_str: str = "") -> list[Image.Image]:
     cited = [items[i] for i in post.all_source_ids() if i in items] or list(items.values())
-    theme, total = theme_for(post), len(post.slides) + bool(post.glossary) + 1
+    theme, total = theme_for(post), len(post.slides) + bool(post.glossary) + bool(post.take) + 1
     images: list[Image.Image] = []
 
     def new() -> Canvas:
@@ -444,6 +448,8 @@ def render_slides(post: Post, items: dict[str, Item], *, brand: str = "AI Radar"
             _content(c, slide, ("Source: " + ", ".join(doms)) if doms else "")
     if post.glossary:
         _glossary_slide(new(), post)
+    if post.take:
+        _take_slide(new(), post)
     _sources_slide(new(), post, cited, handle)
     return images
 
