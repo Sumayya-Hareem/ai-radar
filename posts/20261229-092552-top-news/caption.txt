@@ -1,0 +1,3 @@
+A hidden feature in the Claude Desktop app recently sparked user concern after offline tests revealed extensive system data collection. Anthropic quickly disabled the feature and promised more transparency for future security efforts. How much system data are you comfortable sharing with desktop apps?
+
+#Anthropic #Claude #TechNews #DataPrivacy #ArtificialIntelligence #Software

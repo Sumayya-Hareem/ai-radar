@@ -1,0 +1,74 @@
+{
+  "kind": "news",
+  "headline": "Anthropic Apologizes for Secret Data Collection in Claude",
+  "slides": [
+    {
+      "title": "Anthropic Apologizes for Secret Data Collection in Claude",
+      "bullets": [
+        "Anthropic is deleting device data gathered during a secret test of its Claude apps."
+      ],
+      "table": null,
+      "sources": [
+        "4ac39f63b94edebd"
+      ]
+    },
+    {
+      "title": "What happened?",
+      "bullets": [
+        "User WildVariable01 exposed a hidden module called 'Umber Finch' in Claude Desktop.",
+        "Anthropic says the test ran Dec 15–27, 2026, on under 10% of personal accounts.",
+        "Addy Osmani of Anthropic apologized on X, stating the hidden code was unacceptable."
+      ],
+      "table": null,
+      "sources": [
+        "4ac39f63b94edebd"
+      ]
+    },
+    {
+      "title": "Why should you care?",
+      "bullets": [
+        "Anthropic gathered system info, like hardware IDs and OS settings, to combat fake accounts.",
+        "Anthropic says Team, Enterprise, API, and Claude for Government accounts were excluded.",
+        "Anthropic disabled the checks and is deleting data, except where legally required."
+      ],
+      "table": null,
+      "sources": [
+        "4ac39f63b94edebd"
+      ]
+    },
+    {
+      "title": "What we don't know yet",
+      "bullets": [
+        "WildVariable01 noted mouse and keyboard tracking, which Anthropic's list does not mention.",
+        "It is unclear how Anthropic's updated review process will handle future fraud tests."
+      ],
+      "table": null,
+      "sources": [
+        "4ac39f63b94edebd"
+      ]
+    }
+  ],
+  "caption": "Anthropic apologized after user WildVariable01 discovered a hidden code module named 'Umber Finch' in Claude Desktop. According to Anthropic, the test ran from Dec 15 to 27, 2026, and affected under 10% of personal accounts to stop fake account abuse. Addy Osmani of Anthropic said on X that the code went too far. Anthropic is deleting the collected device data and releasing updates to remove the code. However, WildVariable01 reported keyboard and mouse tracking, which Anthropic's official list does not include.\n\nHow do you feel about apps running security checks without telling you first?",
+  "hashtags": [
+    "#Anthropic",
+    "#Claude",
+    "#TechNews",
+    "#CyberSecurity",
+    "#DataPrivacy",
+    "#AI"
+  ],
+  "glossary": [
+    {
+      "term": "System fingerprinting",
+      "meaning": "Identifying a device by reading its technical setup and hardware characteristics."
+    },
+    {
+      "term": "API",
+      "meaning": "A set of rules that allows different software programs to talk to each other."
+    }
+  ],
+  "source_item_ids": [
+    "4ac39f63b94edebd"
+  ],
+  "theme": "peach"
+}

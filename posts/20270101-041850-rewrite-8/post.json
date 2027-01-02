@@ -1,0 +1,79 @@
+{
+  "kind": "news",
+  "headline": "US agencies urge rapid phaseout of common encryption",
+  "slides": [
+    {
+      "title": "US agencies warn to replace common encryption",
+      "bullets": [
+        "Five US agencies urge companies to phase out common digital security locks faster."
+      ],
+      "table": null,
+      "sources": [
+        "e2001c438e9a3a9e"
+      ]
+    },
+    {
+      "title": "What happened?",
+      "bullets": [
+        "Five US agencies singled out algorithm groups to replace first, including P-256 and Ed25519.",
+        "Research by Anthropic and OpenAI helped prompt the warnings.",
+        "The NSA reportedly asked both AI labs to pause cryptanalysis work and limit future teams."
+      ],
+      "table": null,
+      "sources": [
+        "e2001c438e9a3a9e"
+      ]
+    },
+    {
+      "title": "In plain words",
+      "bullets": [
+        "Elliptic curve algorithms are math formulas used as digital locks for online data.",
+        "P-256 is one of those locks, securing the majority of encrypted internet connections today.",
+        "Agencies say new math discoveries pose a risk to them, making faster upgrades necessary."
+      ],
+      "table": null,
+      "sources": [
+        "e2001c438e9a3a9e"
+      ]
+    },
+    {
+      "title": "Why should you care?",
+      "bullets": [
+        "Browser and operating system makers must make the software changes for everyday users.",
+        "Microsoft moved its switch deadline to late 2027, while OpenAI and Anthropic aim for mid-2027.",
+        "Google Chrome will stop trusting certain encryption certificates starting in March 2027."
+      ],
+      "table": null,
+      "sources": [
+        "e2001c438e9a3a9e"
+      ]
+    },
+    {
+      "title": "What we don't know yet",
+      "bullets": [
+        "US agencies have not disclosed the specific technical details behind the warnings.",
+        "Officials keep the flaws private so attackers cannot use them to break systems."
+      ],
+      "table": null,
+      "sources": [
+        "e2001c438e9a3a9e"
+      ]
+    }
+  ],
+  "caption": "Five US agencies, including NIST and the NSA, are urging companies to replace common encryption algorithms. The warnings were prompted by mathematical research from OpenAI and Anthropic. Separately, Kaiyi Zhang of Tsinghua University says he used OpenAI's GPT-6.3 Astra to develop a theoretical attack on elliptic curve cryptography. In response, tech giants are moving fast: Microsoft moved its switch deadline to late 2027, and Google Chrome will stop trusting certain certificates in March 2027.\n\nDo you regularly check for browser and system updates?",
+  "hashtags": [
+    "#cryptography",
+    "#cybersecurity",
+    "#infosec",
+    "#encryption",
+    "#tech",
+    "#nist",
+    "#openai",
+    "#google"
+  ],
+  "glossary": [],
+  "source_item_ids": [
+    "e2001c438e9a3a9e"
+  ],
+  "theme": "rose"
+}

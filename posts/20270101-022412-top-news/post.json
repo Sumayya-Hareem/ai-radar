@@ -1,0 +1,67 @@
+{
+  "kind": "news",
+  "headline": "US agencies urge rapid phaseout of common encryption",
+  "slides": [
+    {
+      "title": "US agencies warn to replace common encryption",
+      "bullets": [
+        "Five US agencies urged companies to speed up replacing widely used digital security locks."
+      ],
+      "table": null,
+      "sources": [
+        "e2001c438e9a3a9e"
+      ]
+    },
+    {
+      "title": "What happened?",
+      "bullets": [
+        "Five US agencies named four algorithm groups to replace first, including P-256 and Ed25519.",
+        "The alert follows mathematical discoveries by Anthropic and OpenAI.",
+        "NSA reportedly asked both AI labs to pause cryptanalysis work and limit future teams."
+      ],
+      "table": null,
+      "sources": [
+        "e2001c438e9a3a9e"
+      ]
+    },
+    {
+      "title": "Why should you care?",
+      "bullets": [
+        "Elliptic curves like P-256 secure most web traffic, putting the burden on browsers to update.",
+        "Microsoft moved its deadline to end-2027, while OpenAI and Anthropic aim for mid-2027.",
+        "Google Chrome will stop trusting certain encryption certificates starting in March 2027."
+      ],
+      "table": null,
+      "sources": [
+        "e2001c438e9a3a9e"
+      ]
+    },
+    {
+      "title": "What we don't know yet?",
+      "bullets": [
+        "The US agencies have not released technical details or the exact vulnerabilities found.",
+        "Officials stated they are withholding details so attackers cannot use them to break systems."
+      ],
+      "table": null,
+      "sources": [
+        "e2001c438e9a3a9e"
+      ]
+    }
+  ],
+  "caption": "Five US agencies, including NIST and the NSA, are telling companies to accelerate their move away from common encryption algorithms like P-256. The move follows mathematical findings from OpenAI and Anthropic, including a theoretical attack developed using GPT-6.3 Astra, according to Tsinghua University mathematician Kaiyi Zhang. Tech giants are adjusting: Google Chrome will stop trusting certain certificates in March 2027, and Microsoft moved its switch deadline to late 2027.\n\nDo you keep your browser and apps updated regularly?",
+  "hashtags": [
+    "#cryptography",
+    "#cybersecurity",
+    "#infosec",
+    "#encryption",
+    "#tech",
+    "#nist",
+    "#openai",
+    "#google"
+  ],
+  "glossary": [],
+  "source_item_ids": [
+    "e2001c438e9a3a9e"
+  ],
+  "theme": "rose"
+}

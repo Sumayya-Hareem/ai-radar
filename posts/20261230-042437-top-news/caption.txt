@@ -1,0 +1,5 @@
+Anthropic apologized after user WildVariable01 discovered a hidden code module named 'Umber Finch' in Claude Desktop. According to Anthropic, the test ran from Dec 15 to 27, 2026, and affected under 10% of personal accounts to stop fake account abuse. Addy Osmani of Anthropic said on X that the code went too far. Anthropic is deleting the collected device data and releasing updates to remove the code. However, WildVariable01 reported keyboard and mouse tracking, which Anthropic's official list does not include.
+
+How do you feel about apps running security checks without telling you first?
+
+#Anthropic #Claude #TechNews #CyberSecurity #DataPrivacy #AI

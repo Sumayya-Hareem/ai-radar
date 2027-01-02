@@ -1,0 +1,5 @@
+Alibaba has introduced Qwen-Image-3.5, an image generation model built to address a major issue in AI editing: keeping parts of an image steady across multiple changes. The Qwen team says the model can hold fine details across more than 100 edits and create transparent backgrounds directly without extra cutout tools. For international API customers, prices start at $0.012 per 1K image, though Alibaba has not shared independent benchmarks or weights for running it locally.
+
+Would you use an AI tool that lets you make dozens of changes to the same photo?
+
+#ArtificialIntelligence #Alibaba #Qwen #ImageGeneration #TechNews #AIModels

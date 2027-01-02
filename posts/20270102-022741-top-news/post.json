@@ -1,0 +1,81 @@
+{
+  "kind": "news",
+  "headline": "SpaceXSI Releases Grok 5 AI Model in Beta",
+  "slides": [
+    {
+      "title": "SpaceXSI launches Grok 5 in beta",
+      "bullets": [
+        "SpaceXSI released a new flagship AI model for coding, engineering, and knowledge work."
+      ],
+      "table": null,
+      "sources": [
+        "ba52a75102842098"
+      ]
+    },
+    {
+      "title": "What happened?",
+      "bullets": [
+        "Grok 5 scored 60 on the Artificial Analysis Intelligence Index, up 25 points from Grok 4.7.",
+        "It solved 68 percent of coding tasks on Terminal-Bench 4.1, up from 25 percent for Grok 4.7.",
+        "It scored 60.2 percent on academic test HLE-Diamond, trailing rivals like Claude Opus 5.6."
+      ],
+      "table": null,
+      "sources": [
+        "ba52a75102842098"
+      ]
+    },
+    {
+      "title": "Why should you care?",
+      "bullets": [
+        "Artificial Analysis found Grok 5 costs 52 to 89 percent less per task than Grok 4.7.",
+        "API users pay $2 per million input tokens and $6 per million output tokens for standard access.",
+        "Artificial Analysis recorded a hallucination rate of 6 percent on its AA-Omniscience test."
+      ],
+      "table": null,
+      "sources": [
+        "ba52a75102842098"
+      ]
+    },
+    {
+      "title": "What we don't know yet",
+      "bullets": [
+        "SpaceXSI has not yet published its full safety evaluations in the Grok 5 model card.",
+        "It is unstated how easily Grok 5's reasoning can be monitored via its chain of thought.",
+        "It is unclear if Google restricts machine learning research capabilities like Anthropic does."
+      ],
+      "table": null,
+      "sources": [
+        "ba52a75102842098"
+      ]
+    }
+  ],
+  "caption": "SpaceXSI has released Grok 5 in beta, its latest AI model for coding and knowledge work. Independent testing by Artificial Analysis shows a 25-point jump on its Intelligence Index over Grok 4.7. Grok 5 made major gains in command-line coding and costs 52% to 89% less per task than its predecessor, though it trails models like Claude Opus 5.6 on advanced academic tests. Standard API rates are $2 per million input tokens and $6 per million output tokens for users. Anyone can apply for beta access on SpaceXSI's platform. Would you try Grok 5 for coding?",
+  "hashtags": [
+    "#AI",
+    "#TechNews",
+    "#Coding",
+    "#SpaceXSI",
+    "#Grok5",
+    "#ArtificialIntelligence",
+    "#MachineLearning",
+    "#SoftwareEngineering"
+  ],
+  "glossary": [
+    {
+      "term": "API",
+      "meaning": "A set of rules allowing different software programs to talk to each other and share data."
+    },
+    {
+      "term": "token",
+      "meaning": "A piece of text, such as a word or character, that an AI model processes at one time."
+    },
+    {
+      "term": "hallucination",
+      "meaning": "When an AI model generates false or inaccurate information while presenting it as fact."
+    }
+  ],
+  "source_item_ids": [
+    "ba52a75102842098"
+  ],
+  "theme": "oat"
+}

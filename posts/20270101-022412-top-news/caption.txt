@@ -1,0 +1,5 @@
+Five US agencies, including NIST and the NSA, are telling companies to accelerate their move away from common encryption algorithms like P-256. The move follows mathematical findings from OpenAI and Anthropic, including a theoretical attack developed using GPT-6.3 Astra, according to Tsinghua University mathematician Kaiyi Zhang. Tech giants are adjusting: Google Chrome will stop trusting certain certificates in March 2027, and Microsoft moved its switch deadline to late 2027.
+
+Do you keep your browser and apps updated regularly?
+
+#cryptography #cybersecurity #infosec #encryption #tech #nist #openai #google

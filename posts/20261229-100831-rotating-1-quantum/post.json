@@ -1,0 +1,75 @@
+{
+  "kind": "quantum",
+  "headline": "Israel commits $75M to build national quantum center in Jerusalem",
+  "slides": [
+    {
+      "title": "Israel plans a $75M national quantum center",
+      "bullets": [
+        "A new Jerusalem hub aims to bring quantum hardware and software under one roof by late 2027."
+      ],
+      "table": null,
+      "sources": [
+        "81096efc895633b9"
+      ]
+    },
+    {
+      "title": "What happened?",
+      "bullets": [
+        "Israel announced a NIS 250M ($75M) quantum computing center in Jerusalem.",
+        "The Israel Innovation Authority and local authorities supply part of the capital, with the rest from private firms and universities.",
+        "It will span two sites: near Hadassah Medical Center and Hebrew University's Givat Ram campus."
+      ],
+      "table": null,
+      "sources": [
+        "81096efc895633b9"
+      ]
+    },
+    {
+      "title": "Why does it matter?",
+      "bullets": [
+        "Think of it like creating a shared power grid instead of running scattered private generators.",
+        "It will operate as a commercial entity, selling quantum compute access to local startups and researchers.",
+        "Israel ranks fourth in private quantum investment, and this aims to close deployment gaps with global competitors."
+      ],
+      "table": null,
+      "sources": [
+        "81096efc895633b9"
+      ]
+    },
+    {
+      "title": "What is the timeline?",
+      "bullets": [
+        "Construction is scheduled for completion toward the end of 2027.",
+        "Former Microsoft executive Avi Cohen will direct the center.",
+        "The facility is designed to integrate domestic hardware and software across the quantum computing value chain."
+      ],
+      "table": null,
+      "sources": [
+        "81096efc895633b9"
+      ]
+    }
+  ],
+  "caption": "Israel is investing 250 million shekels ($75 million) to establish a national quantum computing center in Jerusalem. Scheduled for completion by the end of 2027, the facility will unite hardware and software across two local sites and sell compute access to startups and researchers. Directed by former Microsoft executive Avi Cohen, the project aims to help close the infrastructure gap with global rivals.\n\nDo you think countries should build national quantum hubs, or leave development to private tech giants?",
+  "hashtags": [
+    "#quantum",
+    "#quantumcomputing",
+    "#tech",
+    "#israel",
+    "#science",
+    "#computing"
+  ],
+  "glossary": [
+    {
+      "term": "quantum computing",
+      "meaning": "Computing based on quantum physics, designed to tackle problems too hard for normal computers."
+    },
+    {
+      "term": "post-quantum cryptography",
+      "meaning": "Data encryption built to resist attacks from future quantum computers."
+    }
+  ],
+  "source_item_ids": [
+    "81096efc895633b9"
+  ],
+  "theme": "sage"
+}

@@ -1,0 +1,70 @@
+{
+  "kind": "news",
+  "headline": "Anthropic disables Claude Desktop verification tool",
+  "slides": [
+    {
+      "title": "Anthropic disables Claude Desktop verification tool",
+      "bullets": [
+        "The company turned off a verification feature after user tests raised privacy concerns."
+      ],
+      "table": null,
+      "sources": [
+        "4c2bf6d81e16ba60"
+      ]
+    },
+    {
+      "title": "What happened?",
+      "bullets": [
+        "According to tests by X user WildVariable01, a module named Umber Finch ran 153 queries.",
+        "The tests found it collected hardware, network, and mouse and keyboard activity.",
+        "The same report noted Claude Code collects separate data, including Git details."
+      ],
+      "table": null,
+      "sources": [
+        "4c2bf6d81e16ba60"
+      ]
+    },
+    {
+      "title": "Why should you care?",
+      "bullets": [
+        "Addy Osmani of Anthropic said it was enabled on select accounts to stop account resales.",
+        "Osmani stated that the feature did not read user chats.",
+        "Osmani was not involved in the changes and pushed to shut the module down."
+      ],
+      "table": null,
+      "sources": [
+        "4c2bf6d81e16ba60"
+      ]
+    },
+    {
+      "title": "What we don't know yet",
+      "bullets": [
+        "Anthropic has not detailed how future abuse-prevention tools will work.",
+        "Osmani promised the company will explain future approaches in more detail."
+      ],
+      "table": null,
+      "sources": [
+        "4c2bf6d81e16ba60"
+      ]
+    }
+  ],
+  "caption": "Anthropic has disabled an internal device verification feature in Claude Desktop after an offline test by an X user raised privacy concerns. Anthropic's Addy Osmani explained it was enabled on select accounts to detect unauthorized resales, and confirmed it did not read chats. How much system information should desktop apps be allowed to check?",
+  "hashtags": [
+    "#Anthropic",
+    "#Claude",
+    "#TechNews",
+    "#DataPrivacy",
+    "#ArtificialIntelligence",
+    "#Software"
+  ],
+  "glossary": [
+    {
+      "term": "account verification",
+      "meaning": "checks a company uses to confirm that an account is being used by its real owner."
+    }
+  ],
+  "source_item_ids": [
+    "4c2bf6d81e16ba60"
+  ],
+  "theme": "sand"
+}

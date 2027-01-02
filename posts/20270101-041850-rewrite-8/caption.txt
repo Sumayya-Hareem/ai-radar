@@ -1,0 +1,5 @@
+Five US agencies, including NIST and the NSA, are urging companies to replace common encryption algorithms. The warnings were prompted by mathematical research from OpenAI and Anthropic. Separately, Kaiyi Zhang of Tsinghua University says he used OpenAI's GPT-6.3 Astra to develop a theoretical attack on elliptic curve cryptography. In response, tech giants are moving fast: Microsoft moved its switch deadline to late 2027, and Google Chrome will stop trusting certain certificates in March 2027.
+
+Do you regularly check for browser and system updates?
+
+#cryptography #cybersecurity #infosec #encryption #tech #nist #openai #google

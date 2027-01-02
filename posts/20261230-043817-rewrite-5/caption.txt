@@ -1,0 +1,3 @@
+An attacker used an employee's login details to slip into a Google testing environment over Christmas and copy code from two Gemini 4 models. Google says security teams caught it, no user data was touched, and everything is running normally. How do you think companies should handle security for AI code?
+
+#Google #Gemini #ArtificialIntelligence #CyberSecurity #TechNews #CloudSecurity #AIModels

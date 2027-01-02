@@ -1,0 +1,3 @@
+Anthropic has disabled an internal device verification feature in Claude Desktop after an offline test by an X user raised privacy concerns. Anthropic's Addy Osmani explained it was enabled on select accounts to detect unauthorized resales, and confirmed it did not read chats. How much system information should desktop apps be allowed to check?
+
+#Anthropic #Claude #TechNews #DataPrivacy #ArtificialIntelligence #Software

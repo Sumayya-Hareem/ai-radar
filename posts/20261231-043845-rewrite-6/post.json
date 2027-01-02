@@ -1,0 +1,73 @@
+{
+  "kind": "news",
+  "headline": "ByteDance reveals SeedWorld to build interactive 4D worlds",
+  "slides": [
+    {
+      "title": "ByteDance unveils SeedWorld",
+      "bullets": [
+        "A programmable AI model creates interactive 3D spaces that change over time."
+      ],
+      "table": null,
+      "sources": [
+        "b4da1549487174ce"
+      ]
+    },
+    {
+      "title": "What happened?",
+      "bullets": [
+        "SeedWorld turns text, images, or sketches into 3D scenes complete with physics and sound.",
+        "Users can direct cameras, steer objects with keyboard inputs, or draw motion paths on screen.",
+        "ByteDance says it simulates gravity and collisions while remembering hidden objects."
+      ],
+      "table": null,
+      "sources": [
+        "b4da1549487174ce"
+      ]
+    },
+    {
+      "title": "Why should you care?",
+      "bullets": [
+        "ByteDance says training in the simulator helped physical robots perform tasks more reliably in early tests.",
+        "ByteDance says success rates on robots rose steadily as the team boosted training compute up to 64x.",
+        "The model shows how AI is shifting from plain video generation to controllable virtual worlds."
+      ],
+      "table": null,
+      "sources": [
+        "b4da1549487174ce"
+      ]
+    },
+    {
+      "title": "What we don't know yet",
+      "bullets": [
+        "ByteDance has not announced when SeedWorld will expand beyond invited corporate partners."
+      ],
+      "table": null,
+      "sources": [
+        "b4da1549487174ce"
+      ]
+    }
+  ],
+  "caption": "ByteDance has introduced SeedWorld, an AI system that lets users build and steer interactive 3D spaces over time. Users can start from text prompts, sketches, or videos to generate scenes featuring physics like gravity and momentum, along with synchronized sound. ByteDance says training robot policies inside the simulator improved real-world robot task performance in early tests. The preview is currently limited to corporate partners by invitation, with a waitlist open.\n\nWould you use an interactive simulator like this to design your own virtual spaces?",
+  "hashtags": [
+    "#ByteDance",
+    "#SeedWorld",
+    "#ArtificialIntelligence",
+    "#WorldModels",
+    "#Robotics",
+    "#TechNews"
+  ],
+  "glossary": [
+    {
+      "term": "world model",
+      "meaning": "An AI program that understands how a physical environment works and predicts how it will change."
+    },
+    {
+      "term": "4D world",
+      "meaning": "A 3D virtual environment that moves and changes across time."
+    }
+  ],
+  "source_item_ids": [
+    "b4da1549487174ce"
+  ],
+  "theme": "honey"
+}

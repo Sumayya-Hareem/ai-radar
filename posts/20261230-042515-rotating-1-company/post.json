@@ -1,0 +1,73 @@
+{
+  "kind": "company",
+  "headline": "A hacker stole code for two Google Gemini AI models",
+  "slides": [
+    {
+      "title": "A holiday break-in at Google",
+      "bullets": [
+        "An attacker broke into a Google cloud testing environment.",
+        "Code was stolen for two widely available models: Gemini 4 Hydrogen and Gemini 4 Carbon.",
+        "The breach happened on December 24 and 25, 2026, according to Google."
+      ],
+      "table": null,
+      "sources": [
+        "bba5642fa7a893bc"
+      ]
+    },
+    {
+      "title": "What happened?",
+      "bullets": [
+        "Google says the attacker exploited an employee's credentials to get in.",
+        "Google's security teams cut off access and stopped the activity.",
+        "Google says no model weights were taken, only code."
+      ],
+      "table": null,
+      "sources": [
+        "bba5642fa7a893bc"
+      ]
+    },
+    {
+      "title": "Why should you care?",
+      "bullets": [
+        "Google says it found no signs of model tampering or insider involvement.",
+        "No customer, user, or training data was accessed, according to Google.",
+        "Google says its products and operations are running normally."
+      ],
+      "table": null,
+      "sources": [
+        "bba5642fa7a893bc"
+      ]
+    },
+    {
+      "title": "What we don't know yet",
+      "bullets": [
+        "Google says it is working with law enforcement to investigate.",
+        "The company notes it has seen multiple attempts to steal AI model code across the industry."
+      ],
+      "table": null,
+      "sources": [
+        "bba5642fa7a893bc"
+      ]
+    }
+  ],
+  "caption": "An attacker used an employee's login details to slip into a Google testing environment over Christmas and copy code from two Gemini 4 models. Google says security teams caught it, no user data was touched, and everything is running normally. How do you think companies should handle security for AI code?",
+  "hashtags": [
+    "#Google",
+    "#Gemini",
+    "#ArtificialIntelligence",
+    "#CyberSecurity",
+    "#TechNews",
+    "#CloudSecurity",
+    "#AIModels"
+  ],
+  "glossary": [
+    {
+      "term": "Model weights",
+      "meaning": "The learned numbers inside an AI that help it make decisions and generate answers."
+    }
+  ],
+  "source_item_ids": [
+    "bba5642fa7a893bc"
+  ],
+  "theme": "mauve"
+}

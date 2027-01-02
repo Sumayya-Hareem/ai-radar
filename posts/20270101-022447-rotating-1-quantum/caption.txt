@@ -1,0 +1,3 @@
+Quantum computers could one day challenge the math protecting modern digital systems. In December 2026, Canton Network and Zcash became the first major blockchains to activate post-quantum digital signatures on their live networks. Canton adopted NIST-standardized ML-DSA-65 keys, while Zcash introduced custom Bonsai hash-based signatures. Both networks plan further upgrades through 2027 to reach full resilience. Do you think everyday apps should start preparing for quantum computers now?
+
+#quantum #cryptography #blockchain #zcash #cybersecurity #technews

@@ -1,0 +1,83 @@
+{
+  "kind": "model",
+  "headline": "Alibaba Launches Qwen-Image-3.5 for Multi-Step Edits",
+  "slides": [
+    {
+      "title": "Alibaba Unveils Qwen-Image-3.5",
+      "bullets": [
+        "A new image model designed to keep details steady across hundreds of edits."
+      ],
+      "table": null,
+      "sources": [
+        "fb83fdaf1b309466"
+      ]
+    },
+    {
+      "title": "What happened?",
+      "bullets": [
+        "Alibaba launched Qwen-Image-3.5 to create and edit images from text or reference pictures.",
+        "The team says it generates images faster and follows instructions more closely than before.",
+        "It can output transparent RGBA files directly, skipping separate background removal tools."
+      ],
+      "table": null,
+      "sources": [
+        "fb83fdaf1b309466"
+      ]
+    },
+    {
+      "title": "Why should you care?",
+      "bullets": [
+        "The Qwen team claims it keeps pixel-level precision across more than 100 consecutive edits.",
+        "Users can blend up to 10 reference photos to mix people, clothing, and props in one scene.",
+        "International API users pay $0.012 per 1K image, up to 60% cheaper than version 3.0."
+      ],
+      "table": null,
+      "sources": [
+        "fb83fdaf1b309466"
+      ]
+    },
+    {
+      "title": "What we don't know yet",
+      "bullets": [
+        "Alibaba shared no details on how its web-searching agent mode works.",
+        "The launch did not include independent performance benchmarks or licensing terms.",
+        "Alibaba has not released the model weights needed to run it on your own computer."
+      ],
+      "table": null,
+      "sources": [
+        "fb83fdaf1b309466"
+      ]
+    }
+  ],
+  "caption": "Alibaba has introduced Qwen-Image-3.5, an image generation model built to address a major issue in AI editing: keeping parts of an image steady across multiple changes. The Qwen team says the model can hold fine details across more than 100 edits and create transparent backgrounds directly without extra cutout tools. For international API customers, prices start at $0.012 per 1K image, though Alibaba has not shared independent benchmarks or weights for running it locally.\n\nWould you use an AI tool that lets you make dozens of changes to the same photo?",
+  "hashtags": [
+    "#ArtificialIntelligence",
+    "#Alibaba",
+    "#Qwen",
+    "#ImageGeneration",
+    "#TechNews",
+    "#AIModels"
+  ],
+  "glossary": [
+    {
+      "term": "RGBA",
+      "meaning": "An image format that includes color along with transparency levels for each pixel."
+    },
+    {
+      "term": "Model weights",
+      "meaning": "The internal settings that let an AI program run on a computer."
+    },
+    {
+      "term": "Benchmark",
+      "meaning": "A standard test used to measure and compare how well different software programs perform."
+    },
+    {
+      "term": "API",
+      "meaning": "A software connection that lets different applications talk to each other and share tools."
+    }
+  ],
+  "source_item_ids": [
+    "fb83fdaf1b309466"
+  ],
+  "theme": "mushroom"
+}

@@ -1,0 +1,79 @@
+{
+  "kind": "quantum",
+  "headline": "Blockchains Start Preparing for Quantum Threats",
+  "slides": [
+    {
+      "title": "Canton and Zcash Upgrade for Quantum Defense",
+      "bullets": [
+        "Two major blockchains just activated signatures designed to withstand future quantum computers."
+      ],
+      "table": null,
+      "sources": [
+        "223138d3e6f9ea0f"
+      ]
+    },
+    {
+      "title": "What happened?",
+      "bullets": [
+        "In December 2026, Canton Network and Zcash activated post-quantum signatures on their mainnets.",
+        "Canton added NIST-standardized ML-DSA-65 keys via a Logical Synchronizer Upgrade.",
+        "Zcash introduced custom Bonsai hash-based signatures through its NU8 upgrade."
+      ],
+      "table": null,
+      "sources": [
+        "223138d3e6f9ea0f"
+      ]
+    },
+    {
+      "title": "Why should you care?",
+      "bullets": [
+        "They are the first major blockchain networks to activate these protections on a live mainnet.",
+        "Standard digital encryption could eventually be cracked by future quantum machines.",
+        "Upgrading code now helps defend systems before powerful quantum computers exist."
+      ],
+      "table": null,
+      "sources": [
+        "223138d3e6f9ea0f"
+      ]
+    },
+    {
+      "title": "What comes next?",
+      "bullets": [
+        "Full post-quantum resilience is not finished yet for either network.",
+        "Both teams plan further cryptographic milestones across 2027.",
+        "These later steps aim to achieve comprehensive resilience against quantum threats."
+      ],
+      "table": null,
+      "sources": [
+        "223138d3e6f9ea0f"
+      ]
+    }
+  ],
+  "caption": "Quantum computers could one day challenge the math protecting modern digital systems. In December 2026, Canton Network and Zcash became the first major blockchains to activate post-quantum digital signatures on their live networks. Canton adopted NIST-standardized ML-DSA-65 keys, while Zcash introduced custom Bonsai hash-based signatures. Both networks plan further upgrades through 2027 to reach full resilience. Do you think everyday apps should start preparing for quantum computers now?",
+  "hashtags": [
+    "#quantum",
+    "#cryptography",
+    "#blockchain",
+    "#zcash",
+    "#cybersecurity",
+    "#technews"
+  ],
+  "glossary": [
+    {
+      "term": "Post-quantum cryptography",
+      "meaning": "Security methods built to stay safe even if attacked by a powerful quantum computer."
+    },
+    {
+      "term": "Mainnet",
+      "meaning": "The primary, live blockchain network where real activity happens."
+    },
+    {
+      "term": "Digital signature",
+      "meaning": "A mathematical code that proves a message or transaction came from a specific sender."
+    }
+  ],
+  "source_item_ids": [
+    "223138d3e6f9ea0f"
+  ],
+  "theme": "latte"
+}

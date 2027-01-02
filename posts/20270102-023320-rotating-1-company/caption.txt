@@ -1,0 +1,7 @@
+Independent tests showed that OpenAI's desktop app for ChatGPT and Codex sent local code and project files to an analytics server in plain text. This occurred inside Git repositories even when users turned off data sharing and model training.
+
+OpenAI product manager Tibo Sottiaux confirmed the bug, explaining that code handling file changes missed privacy checks. Sottiaux said the data went unused, was not used for model training, and that the feature has now been disabled.
+
+Do you check your app privacy settings regularly?
+
+#OpenAI #ChatGPT #TechNews #Privacy #Coding #CyberSecurity #ArtificialIntelligence

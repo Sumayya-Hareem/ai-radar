@@ -1,0 +1,5 @@
+ByteDance has introduced SeedWorld, an AI system that lets users build and steer interactive 3D spaces over time. Users can start from text prompts, sketches, or videos to generate scenes featuring physics like gravity and momentum, along with synchronized sound. ByteDance says training robot policies inside the simulator improved real-world robot task performance in early tests. The preview is currently limited to corporate partners by invitation, with a waitlist open.
+
+Would you use an interactive simulator like this to design your own virtual spaces?
+
+#ByteDance #SeedWorld #ArtificialIntelligence #WorldModels #Robotics #TechNews

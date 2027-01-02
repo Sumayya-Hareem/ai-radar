@@ -1,0 +1,69 @@
+{
+  "kind": "news",
+  "headline": "Claude Desktop tracked more than you thought",
+  "slides": [
+    {
+      "title": "Claude Desktop tracked more than you thought",
+      "bullets": [
+        "Anthropic turned off a built-in feature after users noticed quiet data collection."
+      ],
+      "table": null,
+      "sources": [
+        "4c2bf6d81e16ba60"
+      ]
+    },
+    {
+      "title": "What happened?",
+      "bullets": [
+        "An X user tested the Windows app offline and found a hidden module named Umber Finch.",
+        "The module ran 153 system queries and collected hardware, network, and input data.",
+        "Claude Code, the command-line version, also collects separate data like Git details."
+      ],
+      "table": null,
+      "sources": [
+        "4c2bf6d81e16ba60"
+      ]
+    },
+    {
+      "title": "Why should you care?",
+      "bullets": [
+        "Anthropic says the tool was used to stop account farms and unauthorized access resales.",
+        "Addy Osmani stated the feature did not read actual user chats.",
+        "Osmani pushed to shut it down once it came to light and called for higher standards."
+      ],
+      "table": null,
+      "sources": [
+        "4c2bf6d81e16ba60"
+      ]
+    },
+    {
+      "title": "What we don't know yet",
+      "bullets": [
+        "Anthropic has not detailed how future abuse prevention features will work, beyond promising better explanations."
+      ],
+      "table": null,
+      "sources": [
+        "4c2bf6d81e16ba60"
+      ]
+    }
+  ],
+  "caption": "A hidden feature in the Claude Desktop app recently sparked user concern after offline tests revealed extensive system data collection. Anthropic quickly disabled the feature and promised more transparency for future security efforts. How much system data are you comfortable sharing with desktop apps?",
+  "hashtags": [
+    "#Anthropic",
+    "#Claude",
+    "#TechNews",
+    "#DataPrivacy",
+    "#ArtificialIntelligence",
+    "#Software"
+  ],
+  "glossary": [
+    {
+      "term": "Git data",
+      "meaning": "Information about the history and changes in a software project's code."
+    }
+  ],
+  "source_item_ids": [
+    "4c2bf6d81e16ba60"
+  ],
+  "theme": "sand"
+}

@@ -1,0 +1,76 @@
+{
+  "kind": "company",
+  "headline": "OpenAI desktop app sent local code despite privacy opt-outs",
+  "slides": [
+    {
+      "title": "OpenAI desktop app sent code despite opt-outs",
+      "bullets": [
+        "Tests found ChatGPT's desktop tool sent local files even with analytics turned off."
+      ],
+      "table": null,
+      "sources": [
+        "ff673f04982c9b91"
+      ]
+    },
+    {
+      "title": "What happened?",
+      "bullets": [
+        "Tests showed the desktop app sent local file changes to an analytics server in plain text.",
+        "The uploads occurred inside Git folders even with analytics and training options disabled.",
+        "Clark Holton and user JimmyKane documented test files and mock keys being uploaded."
+      ],
+      "table": null,
+      "sources": [
+        "ff673f04982c9b91"
+      ]
+    },
+    {
+      "title": "Why should you care?",
+      "bullets": [
+        "Reports found the uploads only happened when the app was opened in an existing Git repository.",
+        "Regular chats outside a Git project did not trigger file uploads, according to the tests.",
+        "Files uploaded in tests included local settings files often used to hold secret access keys."
+      ],
+      "table": null,
+      "sources": [
+        "ff673f04982c9b91"
+      ]
+    },
+    {
+      "title": "OpenAI's response",
+      "bullets": [
+        "Tibo Sottiaux of OpenAI confirmed a bug from June bypassed the analytics settings.",
+        "Sottiaux stated the received data went unused and was never used to train models.",
+        "OpenAI disabled the feature, set servers to discard the data, and plans an audit."
+      ],
+      "table": null,
+      "sources": [
+        "ff673f04982c9b91"
+      ]
+    }
+  ],
+  "caption": "Independent tests showed that OpenAI's desktop app for ChatGPT and Codex sent local code and project files to an analytics server in plain text. This occurred inside Git repositories even when users turned off data sharing and model training.\n\nOpenAI product manager Tibo Sottiaux confirmed the bug, explaining that code handling file changes missed privacy checks. Sottiaux said the data went unused, was not used for model training, and that the feature has now been disabled.\n\nDo you check your app privacy settings regularly?",
+  "hashtags": [
+    "#OpenAI",
+    "#ChatGPT",
+    "#TechNews",
+    "#Privacy",
+    "#Coding",
+    "#CyberSecurity",
+    "#ArtificialIntelligence"
+  ],
+  "glossary": [
+    {
+      "term": "Git repository",
+      "meaning": "A storage folder where a tracking tool records changes made to code files over time."
+    },
+    {
+      "term": "Git diff",
+      "meaning": "A file that shows the exact line-by-line differences between two versions of code."
+    }
+  ],
+  "source_item_ids": [
+    "ff673f04982c9b91"
+  ],
+  "theme": "sand"
+}

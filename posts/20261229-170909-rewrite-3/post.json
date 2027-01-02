@@ -1,0 +1,75 @@
+{
+  "kind": "quantum",
+  "headline": "$75M public and private funding sets up Jerusalem quantum center",
+  "slides": [
+    {
+      "title": "$75M public-private quantum center set for Jerusalem",
+      "bullets": [
+        "A new Jerusalem hub aims to bring quantum hardware and software together by late 2027."
+      ],
+      "table": null,
+      "sources": [
+        "81096efc895633b9"
+      ]
+    },
+    {
+      "title": "What happened?",
+      "bullets": [
+        "The $75M total includes ~$36M in public funds, with the rest from private firms and universities.",
+        "Consortium QUARC-IL won the government tender to build and operate the commercial facility.",
+        "The center will span Hadassah Medical Center and the Hebrew University's Givat Ram campus."
+      ],
+      "table": null,
+      "sources": [
+        "81096efc895633b9"
+      ]
+    },
+    {
+      "title": "Why should you care?",
+      "bullets": [
+        "It works like a shared power grid instead of scattered, private research generators.",
+        "The center will sell compute access to startups and researchers across the quantum tech chain.",
+        "Israel aims to close infrastructure gaps with rivals, though practical rollout takes years."
+      ],
+      "table": null,
+      "sources": [
+        "81096efc895633b9"
+      ]
+    },
+    {
+      "title": "What we don't know yet",
+      "bullets": [
+        "Construction is due to finish by late 2027, leaving long-term deployment timelines open.",
+        "The exact pricing and machine specs for outside commercial users were not stated."
+      ],
+      "table": null,
+      "sources": [
+        "81096efc895633b9"
+      ]
+    }
+  ],
+  "caption": "A new NIS 250 million ($75 million) quantum computing center is coming to Jerusalem. Backed by about $36 million in public funds with the remainder supplied by private firms and academia, the QUARC-IL consortium won the tender to build and run the dual-site facility.\n\nScheduled for completion by late 2027, the hub will sell compute access to startups and researchers. Avi Cohen, a former senior Microsoft executive, will direct the commercial entity to help integrate domestic hardware and software.\n\nWould you like to see more public-private partnerships in deep tech?",
+  "hashtags": [
+    "#quantum",
+    "#quantumcomputing",
+    "#tech",
+    "#science",
+    "#computing",
+    "#israel",
+    "#jerusalem"
+  ],
+  "glossary": [
+    {
+      "term": "quantum computing",
+      "meaning": "Computing based on quantum physics, designed to solve problems too hard for normal computers."
+    },
+    {
+      "term": "consortium",
+      "meaning": "An association of several companies or organizations joining together for a shared project."
+    }
+  ],
+  "source_item_ids": [
+    "81096efc895633b9"
+  ],
+  "theme": "sage"
+}

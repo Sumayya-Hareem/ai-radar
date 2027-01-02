@@ -1,0 +1,105 @@
+{
+  "kind": "comparison",
+  "headline": "New AI models face off: Gemini guardrails vs. Claude 5.6",
+  "slides": [
+    {
+      "title": "When AI models get new rules and new ranks",
+      "bullets": [
+        "Google is updating Gemini to block security risks.",
+        "Anthropic just launched Claude 5.6 with a top rank.",
+        "Let's see how these updates stack up."
+      ],
+      "table": null,
+      "sources": [
+        "ee7dbe58634772cf",
+        "fd1532bd72bed68c"
+      ]
+    },
+    {
+      "title": "Gemini adds safety guardrails",
+      "bullets": [
+        "Google is updating Gemini to prevent weakening cryptography.",
+        "New policies block requests that reduce internet security.",
+        "Defensive security and education work should still function."
+      ],
+      "table": null,
+      "sources": [
+        "ee7dbe58634772cf"
+      ]
+    },
+    {
+      "title": "Claude 5.6 takes the top spot",
+      "bullets": [
+        "Claude Opus 5.6 hits the #1 spot on the Intelligence Index.",
+        "It costs less per task than earlier versions.",
+        "JSON output behavior and billing rules have changed."
+      ],
+      "table": null,
+      "sources": [
+        "838522de5eff5aca",
+        "fd1532bd72bed68c"
+      ]
+    },
+    {
+      "title": "How the models compare",
+      "bullets": [
+        "A quick look at recent updates across these tools."
+      ],
+      "table": {
+        "headers": [
+          "Model",
+          "Purpose",
+          "Latest Update"
+        ],
+        "rows": [
+          [
+            "Gemini",
+            "Foundation model",
+            "Added cryptography guardrails"
+          ],
+          [
+            "Claude",
+            "Foundation model",
+            "Launched version 5.6"
+          ]
+        ]
+      },
+      "sources": [
+        "ee7dbe58634772cf",
+        "fd1532bd72bed68c"
+      ]
+    }
+  ],
+  "caption": "AI tool updates are coming fast. Google is adding strict safety guardrails to Gemini, while Anthropic's Claude 5.6 is claiming top test scores with new billing and output rules. Which of these updates matters most for your workflow?",
+  "hashtags": [
+    "#ArtificialIntelligence",
+    "#Gemini",
+    "#Claude",
+    "#TechNews",
+    "#Cybersecurity",
+    "#MachineLearning",
+    "#SoftwareEngineering",
+    "#Innovation"
+  ],
+  "glossary": [
+    {
+      "term": "benchmark",
+      "meaning": "A standard test used to measure how well an AI model performs different tasks."
+    },
+    {
+      "term": "cryptography",
+      "meaning": "The science of protecting information by turning it into secret codes."
+    },
+    {
+      "term": "JSON",
+      "meaning": "A simple text format used to send data between computers and applications."
+    }
+  ],
+  "source_item_ids": [
+    "ee7dbe58634772cf",
+    "04d20d947ae98a0f",
+    "838522de5eff5aca",
+    "fd1532bd72bed68c"
+  ],
+  "theme": "blush"
+}
